@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ryan Xmas bingo</title>
+<meta name="claude:search" content="A family Christmas bingo game where each player gets a random 5x5 card of holiday moments and taps squares as they happen. Finishing a card scores bonus points and deals a fresh card with no repeated moments. Includes a live leaderboard and a shared list of moments anyone can add to. Also known as holiday bingo, family party bingo, Christmas Day bingo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0b2219);--panel:light-dark(#fffdf8,#123327);--ink:light-dark(#14231c,#f3efe4);--mute:light-dark(#5b6b62,#a9bdb1);--green:#0f5132;--red:#c8102e;--gold:#e8b23a;--line:light-dark(#ddd3c0,#24493a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--green);color:#fff8e8;padding:14px 16px 12px;padding-top:calc(14px + env(safe-area-inset-top))}
+header .row{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font:700 34px/1.05 "Mountains of Christmas",cursive;margin:0;flex:1}
+#who{font-size:14px;text-align:right;line-height:1.3}
+#who b{font-size:22px;color:var(--gold);display:block}
+#status{max-width:640px;margin:6px auto 0;font-size:13px;opacity:.85}
+#banner{max-width:640px;margin:10px auto 0;padding:10px 12px;border-radius:10px;background:var(--gold);color:#1d1606;font-size:14px;display:none}
+#banner button{margin-top:6px;background:#1d1606;color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:40px}
+</style>
+<header>
+  <div class="row"><h1>Ryan Xmas bingo</h1><div id="who"></div></div>
+  <div id="status">Connecting…</div>
+  <div id="banner"></div>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:14px 12px}
+h2{font-size:22px;margin:4px 0 10px;line-height:1.15}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--red);padding:6px;border-radius:14px}
+.cell{aspect-ratio:1;border:0;border-radius:8px;background:var(--panel);color:var(--ink);font-size:clamp(9.5px,2.65vw,13px);line-height:1.15;padding:4px 3px;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;hyphens:auto;overflow-wrap:break-word;font-weight:600}
+.cell.on{background:var(--green);color:#fff8e8}
+.cell.on::after{content:"✓";position:absolute;top:2px;right:5px;color:var(--gold);font-size:15px;font-weight:800}
+.cell.free{background:var(--gold);color:#1d1606;font-weight:800;font-size:clamp(11px,3vw,15px)}
+.cell.blank{background:light-dark(#eee6d6,#1a3d2f);color:var(--mute)}
+.cell .by{position:absolute;bottom:2px;left:0;right:0;font-size:9px;font-weight:600;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.cell.on .by{color:var(--gold)}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:10px 2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input[type=text]{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+form{display:flex;gap:8px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.list .n{flex:1}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--green);color:#fff8e8;white-space:nowrap}
+.pill.r{background:var(--red)}
+.rank{font-weight:800;width:1.6em;color:var(--red)}
+.pts{font-weight:800;font-size:20px}
+.choose{display:flex;gap:8px;flex-wrap:wrap}
+.choose button{flex:1}
+.choose button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.players button{width:100%;text-align:left}
+</style>
+<main id="app"><p class="sub">Loading the game…</p></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 4px 12px;min-height:56px;font-weight:700;font-size:14px}
+nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
+#party{position:fixed;inset:0;background:rgba(8,26,18,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
+#party .box{background:var(--red);color:#fff;border-radius:18px;padding:28px 22px;text-align:center;max-width:340px;box-shadow:0 0 0 6px var(--gold)}
+#party h3{font:700 52px/1 "Mountains of Christmas",cursive;margin:0 0 8px}
+</style>
+<nav>
+  <button data-v="card" aria-current="page">My card</button>
+  <button data-v="board">Scores</button>
+  <button data-v="events">Moments</button>
+</nav>
+<div id="party" role="dialog" aria-modal="true"><div class="box"><h3>BINGO!</h3><p id="partyMsg"></p><button class="btn alt" style="background:#fff;color:#1d1606;border:0" id="partyOk">Let's go</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const DEFAULT_EVENTS=["Someone falls asleep on the couch","Pet gets food from the table","Someone says \"you shouldn't have\"","A kid cries","Someone wears a Christmas sweater","Wrapping-paper ball fight","Someone gets socks","Someone gets a gift card","A toy needs batteries nobody has","Someone asks for the Wi-Fi password","Football is on TV","\"This is the last one!\" (gifts)","A gift needs assembly","A gift has no name tag","Someone talks about the weather","\"The kids are getting so big\"","\"Where did you get this?\"","Suspected re-gift","Someone already talks about returning a gift","Something gets burnt in the kitchen","Smoke alarm goes off","Group photo is taken","Group photo needs a retake","Someone sneaks a cookie before dinner","\"Who wants pie?\"","\"I'm so full\"","Someone goes back for seconds","A drink gets spilled","Someone sings a Christmas song","\"All I Want for Christmas Is You\" plays","Die Hard Christmas-movie debate","A Christmas movie gets put on","Someone dozes off during the movie","A board or card game starts","Argument over game rules","Someone FaceTimes a relative","Someone shows up late","Someone leaves early","\"What time is dinner?\"","Dinner runs later than planned","Childhood story gets told","Embarrassing story about someone","Happy tears","Kid plays with the box instead of the toy","Tape runs out","Someone wraps a gift last minute","Someone opens a gift meant for someone else","Someone shakes a present to guess","Someone guesses their gift right","Polite reaction to an odd gift","\"It's the thought that counts\"","Coffee pot gets refilled","Phone out at the dinner table","Someone talks about work","Someone complains about the drive","New Year's resolution comes up","\"Next year we should…\"","Leftovers packed to go","Someone does dishes unasked","Someone asks for a recipe","Ham vs. turkey opinions","Cookie eaten for breakfast","Pajamas worn past noon","Matching family pajamas","Someone wears a Santa hat","Pet wears a bow or costume","An ornament breaks","Tree lights flicker or go out","Someone steps on a toy","\"Santa's watching!\"","Kid meltdown before nap","An adult announces they need a nap","Someone steps outside for \"fresh air\"","Someone gets lost in a new gadget","Instructions get ignored","A card is read out loud","Cash falls out of a card","\"Family tradition!\"","Someone gets the hiccups","Someone gets called by the wrong name","Grandparent asks for tech help","\"Are you still doing ___?\"","Someone asks about dating, marriage or babies","Someone mentions how much something cost","\"That's a keeper\"","Hot chocolate gets made","Eggnog appears","A toast is made","Grace is said","Kids' table drama","Someone hides in the kitchen","\"I didn't get you anything\"","Bow stuck on someone's head","\"I'll just have a sliver\" (pie)","Someone takes a selfie","Someone counts the gifts left","Snow gets mentioned","Dessert before dinner","Someone loses the TV remote","Someone tells a dad joke"];
+const BONUS={line:10,blackout:25};
+const LINES=[];for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+const $=(t,a={},...kids)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rid=p=>p+Math.random().toString(36).slice(2,10);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const app=document.getElementById('app'),who=document.getElementById('who'),statusEl=document.getElementById('status'),banner=document.getElementById('banner');
+const S={events:{},players:{},config:{rule:'line'},eventsLoaded:false,playersLoaded:false};
+let mode=null,db=null,view='card',pending=false,readOnly=false,unsubs=[];
+let meId=null;
+const meKey=()=>'rxb_me_'+mode;
+const me=()=>S.players[meId]||null;
+
+/* ---------- storage backends ---------- */
+const SB_URL='https://vqbjgojdditwgqaqnnwm.supabase.co',SB_KEY='sb_publishable_hKWKrcgfwvvYt1wwPph3Xg_1j3Vt88X';
+const queues={};
+function q(key,fn){
+  queues[key]=(queues[key]||Promise.resolve()).then(async()=>{const{error}=await fn();if(error)throw error}).catch(()=>showBanner("That didn't save — check your connection and try again."));
+}
+function saveLocal(){if(mode==='local')ls.set('rxb_local',JSON.stringify({events:S.events,players:S.players,config:S.config}))}
+function savePlayer(p){S.players[p.id]=p;if(mode==='remote')q('p'+p.id,()=>db.from('players').upsert({id:p.id,data:p,updated_at:new Date().toISOString()}));else saveLocal();render()}
+function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That one\'s already on the list.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')q('ev'+id,()=>db.from('events').insert({id,text,by_name:by}));else saveLocal();render()}
+function setRule(rule){S.config={...S.config,rule};if(mode==='remote')q('cfg',()=>db.from('config').update({rule}).eq('id','game'));else saveLocal();render()}
+
+function startLocal(note){
+  unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
+  mode='local';readOnly=false;
+  let saved=null;try{saved=JSON.parse(ls.get('rxb_local')||'null')}catch(e){}
+  if(saved){S.events=saved.events||{};S.players=saved.players||{};S.config=saved.config||{rule:'line'}}
+  else{S.events={};DEFAULT_EVENTS.forEach((t,i)=>S.events['e'+String(i+1).padStart(3,'0')]={text:t,by:'',at:0});S.players={};S.config={rule:'line'};saveLocal()}
+  S.eventsLoaded=S.playersLoaded=true;
+  meId=ls.get(meKey());if(!S.players[meId])meId=null;
+  showBanner(note||'');render();
+}
+
+function applyPlayer(row){const mine=S.players[row.id];if(row.id===meId&&mine&&(mine.v||0)>(row.data.v||0))return;S.players[row.id]=row.data}
+async function loadAll(){
+  const[e,p,c]=await Promise.all([db.from('events').select('id,text,by_name'),db.from('players').select('id,data'),db.from('config').select('rule').eq('id','game').maybeSingle()]);
+  if(e.error||p.error)throw e.error||p.error;
+  const ev={};e.data.forEach(r=>ev[r.id]={text:r.text,by:r.by_name||''});S.events=ev;
+  const keep=S.players[meId];S.players={};p.data.forEach(applyPlayer);if(keep&&S.players[meId]&&(keep.v||0)>(S.players[meId].v||0))S.players[meId]=keep;
+  if(c.data)S.config={rule:c.data.rule||'line'};
+  S.eventsLoaded=S.playersLoaded=true;if(meId&&!S.players[meId])meId=null;
+}
+async function startRemote(){
+  const timer=setTimeout(()=>{if(!S.eventsLoaded)showBanner("Can't reach the shared game yet.",true)},10000);
+  if(!window.supabase){clearTimeout(timer);startLocal('Couldn\'t load the shared game, so this one lives on this device only.');return}
+  db=window.supabase.createClient(SB_URL,SB_KEY);mode='remote';meId=ls.get(meKey());
+  try{await loadAll();clearTimeout(timer);showBanner('');render()}catch(err){clearTimeout(timer);showBanner("Can't reach the shared game.",true);return}
+  db.channel('bingo')
+    .on('postgres_changes',{event:'*',schema:'public',table:'players'},m=>{if(m.new&&m.new.id){applyPlayer(m.new);render()}})
+    .on('postgres_changes',{event:'*',schema:'public',table:'events'},m=>{if(m.new&&m.new.id){S.events[m.new.id]={text:m.new.text,by:m.new.by_name||''};render()}})
+    .on('postgres_changes',{event:'*',schema:'public',table:'config'},m=>{if(m.new&&m.new.rule){S.config={rule:m.new.rule};render()}})
+    .subscribe();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='remote')loadAll().then(render).catch(()=>{})});
+}
+
+function showBanner(msg,offerLocal){
+  banner.replaceChildren();if(!msg){banner.style.display='none';return}
+  banner.append($('div',{},msg));
+  if(offerLocal&&mode!=='local')banner.append($('button',{onclick:()=>startLocal('Playing on this device only.')},'Play on this device'));
+  banner.style.display='block';
+}
+
+/* ---------- game logic ---------- */
+function doneMap(){const m={};for(const p of Object.values(S.players))for(const id of p.done||[])(m[id]=m[id]||[]).push(p);return m}
+function deal(p){
+  const used=doneMap(),seen=new Set(p.seen||[]);
+  const pool=shuffle(Object.keys(S.events).filter(id=>!seen.has(id)&&!used[id]));
+  const pick=pool.slice(0,24);
+  p.card=pick.length?[...pick,...Array(24-pick.length).fill(null)]:[];
+  p.seen=[...(p.seen||[]),...pick];
+}
+const cellId=(p,i)=>i===12?'FREE':p.card[i<12?i:i-1];
+const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||id===null||(p.done||[]).includes(id)};
+function complete(p){const on=i=>isOn(p,i);return S.config.rule==='blackout'?[...Array(25).keys()].every(on):LINES.some(l=>l.every(on))}
+function tap(i){
+  const p=me();if(!p||readOnly)return;const id=cellId(p,i);if(id==='FREE'||id===null)return;
+  const n={...p,done:[...(p.done||[])],v:(p.v||0)+1};
+  if(n.done.includes(id)){n.done=n.done.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
+  n.done.push(id);n.points=(n.points||0)+1;
+  if(complete(n)){const b=BONUS[S.config.rule]||10;n.points+=b;n.cards=(n.cards||0)+1;deal(n);savePlayer(n);party(b,n)}
+  else savePlayer(n);
+}
+function join(name){
+  name=name.trim().slice(0,24);if(!name)return;
+  const p={id:rid('p'),name,card:[],seen:[],done:[],points:0,cards:0,v:1,joined:Date.now()};
+  deal(p);meId=p.id;ls.set(meKey(),meId);savePlayer(p);view='card';
+}
+function party(b,n){
+  document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the moments you\'ve had before, and nothing anyone has already marked.':'You\'ve used every moment left — add more on the Moments tab.');
+  document.getElementById('party').style.display='flex';document.getElementById('partyOk').focus();
+}
+document.getElementById('partyOk').onclick=()=>{document.getElementById('party').style.display='none'};
+
+/* ---------- views ---------- */
+function joinView(){
+  const ps=Object.values(S.players).sort((a,b)=>a.name.localeCompare(b.name));
+  const inp=$('input',{type:'text',id:'name',placeholder:'Your name',maxlength:24,autocomplete:'given-name'});
+  return [
+    $('h2',{},'Grab a card'),
+    $('p',{class:'sub'},'Each card is 24 random Christmas moments plus a free square. Tap a square when it happens. Get '+(S.config.rule==='blackout'?'the whole card':'five in a row')+' to score a bonus and get a fresh card.'),
+    $('div',{class:'card'},$('form',{onsubmit:e=>{e.preventDefault();if(!S.eventsLoaded){showBanner('Still loading the moments — one sec.');return}if(readOnly)return;join(inp.value)}},inp,$('button',{class:'btn'},'Join'))),
+    ps.length?$('div',{class:'card players'},$('p',{class:'sub'},'Already playing? Pick your name to continue on this device.'),
+      $('ul',{class:'list'},ps.map(p=>$('li',{},$('button',{class:'btn alt',onclick:()=>{meId=p.id;ls.set(meKey(),meId);render()}},p.name))))):null
+  ];
+}
+function cardView(){
+  const p=me();
+  if(!p.card||!p.card.length)return[$('h2',{},'Out of moments'),$('p',{class:'sub'},'Every moment has either been on your cards or already happened. Add new ones on the Moments tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card'),quickAdd()];
+  const dm=doneMap();
+  const cells=[...Array(25).keys()].map(i=>{
+    const id=cellId(p,i);
+    if(id==='FREE')return $('div',{class:'cell free'},'🎄 FREE');
+    if(id===null)return $('div',{class:'cell blank on'},'—');
+    const ev=S.events[id];const on=(p.done||[]).includes(id);
+    const others=(dm[id]||[]).filter(x=>x.id!==p.id).map(x=>x.name);
+    return $('button',{class:'cell'+(on?' on':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},ev?ev.text:'(removed)',others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
+  });
+  const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&cellId(p,i)!==null&&isOn(p,i)).length;
+  return[
+    $('div',{class:'grid'},cells),
+    $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
+    p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Moments tab.'):null,
+    $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.'),
+    quickAdd()
+  ];
+}
+let addedNote='';
+function quickAdd(){
+  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80});
+  return $('div',{class:'card'},
+    $('p',{class:'sub',style:'margin-bottom:8px'},'Add a moment — it goes into everyone\'s next cards.'),
+    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
+    addedNote?$('p',{class:'sub',style:'margin:8px 0 0'},addedNote):null);
+}
+function boardView(){
+  const ps=Object.values(S.players).sort((a,b)=>(b.points||0)-(a.points||0)||(b.cards||0)-(a.cards||0));
+  if(!ps.length)return[$('h2',{},'Scores'),$('p',{class:'sub'},'Nobody has joined yet.')];
+  return[$('h2',{},'Scores'),$('p',{class:'sub'},`1 point per moment, +${BONUS[S.config.rule]} for each finished card.`),
+    $('div',{class:'card'},$('ul',{class:'list'},ps.map((p,i)=>$('li',{},$('span',{class:'rank'},i+1),$('span',{class:'n'},p.name+(p.id===meId?' (you)':'')),$('span',{class:'pill r'},(p.cards||0)+' cards'),$('span',{class:'pts'},p.points||0)))))];
+}
+function eventsView(){
+  const dm=doneMap();const ids=Object.keys(S.events);
+  const avail=ids.filter(id=>!dm[id]).length;
+  const inp=$('input',{type:'text',id:'newEvent',placeholder:'e.g. Uncle Pat tells the fishing story',maxlength:80});
+  const order=ids.sort((a,b)=>(dm[b]?1:0)-(dm[a]?1:0)||S.events[a].text.localeCompare(S.events[b].text));
+  return[
+    $('h2',{},'Moments'),
+    $('p',{class:'sub'},`${ids.length} moments · ${ids.length-avail} have happened · ${avail} still up for grabs`),
+    $('div',{class:'card'},$('p',{class:'sub'},'Add your own family in-jokes. New cards will start including them.'),
+      $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(t&&!readOnly){addEvent(t.slice(0,80));inp.value=''}}},inp,$('button',{class:'btn'},'Add'))),
+    $('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:8px'},'A card is finished by'),
+      $('div',{class:'choose'},[['line','Five in a row'],['blackout','Whole card']].map(([k,l])=>$('button',{class:'btn alt','aria-pressed':S.config.rule===k?'true':'false',onclick:()=>setRule(k)},l)))),
+    $('div',{class:'card'},$('ul',{class:'list'},order.map(id=>$('li',{},$('span',{class:'n'},S.events[id].text),dm[id]?$('span',{class:'pill'},'✓ '+dm[id].map(p=>p.name).join(', ')):null)))),
+    meId?$('button',{class:'btn alt',onclick:()=>{meId=null;ls.set(meKey(),'');render()}},'Switch player'):null
+  ];
+}
+
+function render(){
+  const ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT'&&app.contains(ae)&&ae.value){pending=true;return}
+  pending=false;
+  const p=me();const n=Object.keys(S.players).length;
+  who.replaceChildren(...(p?[$('b',{},p.points||0),$('span',{},p.name)]:[]));
+  statusEl.textContent=mode==='remote'?(S.eventsLoaded&&S.playersLoaded?`Live · ${n} player${n===1?'':'s'}`:'Connecting…'):mode==='local'?`This device · ${n} player${n===1?'':'s'}`:'Connecting…';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+  let out;
+  if(mode==='remote'&&!(S.eventsLoaded&&S.playersLoaded))out=[$('p',{class:'sub'},'Loading the game…')];
+  else if(view==='board')out=boardView();
+  else if(view==='events')out=eventsView();
+  else out=p?cardView():joinView();
+  app.replaceChildren(...out.flat().filter(Boolean));
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;pending=false;document.activeElement?.blur?.();render();scrollTo(0,0)}));
+
+startRemote();
+}
+</script>
+</body>
+</html>
