@@ -6,7 +6,7 @@
 <title>Ryan Xmas bingo</title>
 <meta name="claude:search" content="A family Christmas bingo game where each player gets a random 5x5 card of holiday moments and taps squares as they happen. Finishing a card scores bonus points and deals a fresh card with no repeated moments. Includes a live leaderboard and a shared list of moments anyone can add to. Also known as holiday bingo, family party bingo, Christmas Day bingo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Playfair+Display:ital,wght@0,800;1,800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0b2219);--panel:light-dark(#fffdf8,#123327);--ink:light-dark(#14231c,#f3efe4);--mute:light-dark(#5b6b62,#a9bdb1);--green:#0f5132;--red:#c8102e;--gold:#e8b23a;--line:light-dark(#ddd3c0,#24493a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,6 +15,40 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 button,input{font:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>if(!/\/cousins(\/|$)/.test(location.pathname))document.documentElement.classList.add('fam')</script>
+<style>
+/* Ryan family theme: grand Christmas lobby (deep red, gilt gold, evergreen, warm lights). Cousins page is unaffected. */
+html.fam{--red:#9e1b2c;--green:#0f4a33;--gold:#d4a441;--bg:light-dark(#f5ecd9,#0a1f17);--panel:light-dark(#fffaf0,#2a1912);--ink:light-dark(#2a1410,#f6ecd6);--mute:light-dark(#6e5a4a,#b8c4b4);--line:light-dark(#e2cfa4,#4a3324);--wine:#6e0d1c;--gilt:linear-gradient(135deg,#8a6420,#f3d27a 30%,#b8862b 55%,#f6dc8c 75%,#8a6420)}
+html.fam body{background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,light-dark(#fff7e4,#1b4632) 0,transparent 70%),radial-gradient(circle at 0 0,transparent 26px,light-dark(rgba(184,134,43,.10),rgba(212,164,65,.07)) 27px 29px,transparent 30px),radial-gradient(circle at 100% 100%,transparent 26px,light-dark(rgba(184,134,43,.10),rgba(212,164,65,.07)) 27px 29px,transparent 30px);background-size:100% 420px,56px 56px,56px 56px;background-repeat:no-repeat,repeat,repeat}
+html.fam header{background:linear-gradient(180deg,#7f1122,#5a0a16);border-bottom:4px solid;border-image:var(--gilt) 1;position:relative;box-shadow:0 8px 20px rgba(60,6,14,.3)}
+html.fam header::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:12px;background:radial-gradient(circle,#ffe39a 0 2.5px,rgba(255,196,80,.45) 3.5px,transparent 6px) 0 0/22px 12px;pointer-events:none;animation:fam-twinkle 2.2s ease-in-out infinite alternate;z-index:1}
+@keyframes fam-twinkle{from{opacity:.5}to{opacity:1}}
+html.fam header h1{font:italic 800 32px/1.1 "Playfair Display",Georgia,serif;letter-spacing:.2px;background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+html.fam #status{color:#f1dfc0}
+html.fam #banner{background:var(--gilt);color:#2a1410}
+html.fam main{padding-top:22px}
+html.fam h2{font:800 24px/1.15 "Playfair Display",Georgia,serif;color:light-dark(#7f1122,#f3d27a)}
+html.fam .grid{background:var(--gilt);padding:7px;gap:5px;border-radius:16px;box-shadow:0 0 0 3px var(--wine),0 12px 30px rgba(90,10,22,.35)}
+html.fam .cell{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px light-dark(#ecdcb6,#4a3324)}
+html.fam .cell.on{background:linear-gradient(160deg,#17663f,#0b3d27);color:#fff8e6;box-shadow:inset 0 0 0 2px var(--gold),0 0 10px rgba(255,200,90,.45)}
+html.fam .cell.free{background:radial-gradient(circle at 50% 35%,#c22a3a,#6e0d1c);color:#f6dc8c;font-family:"Playfair Display",Georgia,serif;font-style:italic;box-shadow:inset 0 0 0 2px var(--gold)}
+html.fam .cell.blank{background:light-dark(#efe4cb,#163827);color:var(--mute);box-shadow:none}
+html.fam .cell .by{color:light-dark(var(--red),#f08a96)}
+html.fam .cell.on .by{color:var(--gold)}
+html.fam .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);box-shadow:0 6px 16px light-dark(rgba(120,80,20,.08),rgba(0,0,0,.25))}
+html.fam .btn{background:linear-gradient(180deg,#b3263a,#861224);box-shadow:inset 0 0 0 1px rgba(243,210,122,.7)}
+html.fam .btn.alt{background:transparent;box-shadow:none;border:1px solid var(--line);color:var(--ink)}
+html.fam .choose button[aria-pressed=true]{background:var(--green);color:#fff8e6;border-color:var(--gold)}
+html.fam .pill{background:var(--green);box-shadow:inset 0 0 0 1px rgba(243,210,122,.5)}
+html.fam .pill.r{background:var(--red)}
+html.fam .rank{color:light-dark(var(--red),var(--gold))}
+html.fam nav{background:linear-gradient(180deg,#741020,#520914);border-top:3px solid;border-image:var(--gilt) 1}
+html.fam nav button{color:#e6cfa6}
+html.fam nav button[aria-current=page]{color:#f6dc8c;box-shadow:inset 0 3px 0 #f3d27a;text-shadow:0 0 10px rgba(255,210,120,.6)}
+html.fam #party{background:rgba(30,4,10,.88)}
+html.fam #party .box{background:radial-gradient(circle at 50% 0,#b3263a,var(--wine));box-shadow:0 0 0 3px var(--wine),0 0 0 7px var(--gold),0 0 50px rgba(255,200,90,.45)}
+html.fam #party h3{font:italic 800 50px/1 "Playfair Display",Georgia,serif;background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
