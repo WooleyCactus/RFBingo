@@ -76,10 +76,10 @@ nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--re
 #party h3{font:700 52px/1 "Mountains of Christmas",cursive;margin:0 0 8px}
 </style>
 <nav>
-  <button data-v="card" aria-current="page">Bingo</button>
-  <button data-v="board">Scores</button>
+  <button data-v="card" aria-current="page">My card</button>
   <button data-v="add">Add</button>
-  <button data-v="rules">Rules</button>
+  <button data-v="board">Scores</button>
+  <button data-v="events">Moments</button>
 </nav>
 <div id="party" role="dialog" aria-modal="true"><div class="box"><h3>BINGO!</h3><p id="partyMsg"></p><button class="btn alt" style="background:#fff;color:#1d1606;border:0" id="partyOk">Let's go</button></div></div>
 
@@ -303,6 +303,8 @@ function render(){
   app.replaceChildren(...out.flat().filter(Boolean));
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
+/* tab order and names live here */
+document.querySelector('nav').replaceChildren(...[['card','Bingo'],['board','Scores'],['add','Add'],['rules','Rules']].map(([v,l])=>$('button',{'data-v':v},l)));
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;pending=false;document.activeElement?.blur?.();render();scrollTo(0,0)}));
 
 startRemote();
