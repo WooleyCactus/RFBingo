@@ -122,6 +122,7 @@ nav button[aria-current=page]{color:#fbf0d6;background:rgba(0,0,0,.18);box-shado
 <div id="party" role="dialog" aria-modal="true"><div class="box"><h3>BINGO!</h3><p id="partyMsg"></p><button class="btn alt" style="background:#fff;color:#1d1606;border:0" id="partyOk">Let's go</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="ideas.js"></script>
 <script>
 {
 const GAME=/\/cousins(\/|$)/.test(location.pathname)?'cousins':'family';
@@ -151,6 +152,7 @@ function q(key,fn){
 }
 function saveLocal(){if(mode==='local')ls.set(LOCAL_KEY,JSON.stringify({events:S.events,players:S.players,config:S.config}))}
 function savePlayer(p){S.players[p.id]=p;if(mode==='remote')q('p'+p.id,()=>db.from('players').upsert({id:p.id,game:GAME,data:p,updated_at:new Date().toISOString()}));else saveLocal();render()}
+function addEvents(texts,note){texts=texts.filter(Boolean);if(!texts.length){addedNote='Nothing new to add — those were all on the list already.';render();return}const by=me()?.name||'';const rows=texts.map(text=>({id:rid('u'),text,by_name:by,game:GAME}));rows.forEach(r=>S.events[r.id]={text:r.text,by});addedNote=note||'';if(mode==='remote')q('evb'+rows[0].id,()=>db.from('events').insert(rows));else saveLocal();render()}
 function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That one\'s already on the list.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')q('ev'+id,()=>db.from('events').insert({id,text,by_name:by,game:GAME}));else saveLocal();render()}
 function setRule(rule){S.config={...S.config,rule};if(mode==='remote')q('cfg',()=>db.from('config').update({rule}).eq('id',GAME));else saveLocal();render()}
 
@@ -258,17 +260,18 @@ function cardView(){
     $('p',{class:'sub'},'Tap again to undo a mistake. Names in red show who else has seen it happen.')
   ];
 }
-let addedNote='';
+let addedNote='',confirmDup='';
 function quickAdd(){
-  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80});
+  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80,value:confirmDup||null});
   return $('div',{class:'card'},
     
-    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
+    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;const dup=window.RXBIdeas&&t!==confirmDup?RXBIdeas.findDuplicate(t,Object.values(S.events).map(e=>e.text)):'';if(dup&&dup.toLowerCase()!==t.toLowerCase()){confirmDup=t;addedNote=`That looks like “${dup}”, which is already on the list. Tap Add again to add it anyway.`;inp.blur();render();return}confirmDup='';inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
     addedNote?$('p',{class:'sub',style:'margin:8px 0 0'},addedNote):null);
 }
 function addView(){
   const recent=Object.entries(S.events).filter(([id])=>id[0]==='u').slice(-8).reverse();
   return[$('h2',{},'Add a moment'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
+    window.RXBIdeas?RXBIdeas.uploadCard({$,eventTexts:()=>Object.values(S.events).map(e=>e.text),addMany:addEvents,rerender:render}):null,
     recent.length?$('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:4px'},'Recently added'),$('ul',{class:'list'},recent.map(([,e])=>$('li',{},$('span',{class:'n'},e.text),e.by?$('span',{class:'pill'},e.by):null)))):null];
 }
 function boardView(){
@@ -293,7 +296,7 @@ function eventsView(){
 
 function render(){
   const ae=document.activeElement;
-  if(ae&&ae.tagName==='INPUT'&&app.contains(ae)&&ae.value){pending=true;return}
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&app.contains(ae)&&ae.value){pending=true;return}
   pending=false;
   const p=me();const n=Object.keys(S.players).length;
   who.replaceChildren(...(p?[$('b',{},p.points||0),$('span',{},p.name)]:[]));
