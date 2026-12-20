@@ -86,6 +86,9 @@ nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
+const GAME=/\/cousins(\/|$)/.test(location.pathname)?'cousins':'family';
+const TITLE=GAME==='cousins'?'Ryan cousins Xmas bingo':'Ryan Xmas bingo';
+document.title=TITLE;document.querySelector('header h1').textContent=TITLE;
 const DEFAULT_EVENTS=["Someone falls asleep on the couch","Pet gets food from the table","Someone says \"you shouldn't have\"","A kid cries","Someone wears a Christmas sweater","Wrapping-paper ball fight","Someone gets socks","Someone gets a gift card","A toy needs batteries nobody has","Someone asks for the Wi-Fi password","Football is on TV","\"This is the last one!\" (gifts)","A gift needs assembly","A gift has no name tag","Someone talks about the weather","\"The kids are getting so big\"","\"Where did you get this?\"","Suspected re-gift","Someone already talks about returning a gift","Something gets burnt in the kitchen","Smoke alarm goes off","Group photo is taken","Group photo needs a retake","Someone sneaks a cookie before dinner","\"Who wants pie?\"","\"I'm so full\"","Someone goes back for seconds","A drink gets spilled","Someone sings a Christmas song","\"All I Want for Christmas Is You\" plays","Die Hard Christmas-movie debate","A Christmas movie gets put on","Someone dozes off during the movie","A board or card game starts","Argument over game rules","Someone FaceTimes a relative","Someone shows up late","Someone leaves early","\"What time is dinner?\"","Dinner runs later than planned","Childhood story gets told","Embarrassing story about someone","Happy tears","Kid plays with the box instead of the toy","Tape runs out","Someone wraps a gift last minute","Someone opens a gift meant for someone else","Someone shakes a present to guess","Someone guesses their gift right","Polite reaction to an odd gift","\"It's the thought that counts\"","Coffee pot gets refilled","Phone out at the dinner table","Someone talks about work","Someone complains about the drive","New Year's resolution comes up","\"Next year we should…\"","Leftovers packed to go","Someone does dishes unasked","Someone asks for a recipe","Ham vs. turkey opinions","Cookie eaten for breakfast","Pajamas worn past noon","Matching family pajamas","Someone wears a Santa hat","Pet wears a bow or costume","An ornament breaks","Tree lights flicker or go out","Someone steps on a toy","\"Santa's watching!\"","Kid meltdown before nap","An adult announces they need a nap","Someone steps outside for \"fresh air\"","Someone gets lost in a new gadget","Instructions get ignored","A card is read out loud","Cash falls out of a card","\"Family tradition!\"","Someone gets the hiccups","Someone gets called by the wrong name","Grandparent asks for tech help","\"Are you still doing ___?\"","Someone asks about dating, marriage or babies","Someone mentions how much something cost","\"That's a keeper\"","Hot chocolate gets made","Eggnog appears","A toast is made","Grace is said","Kids' table drama","Someone hides in the kitchen","\"I didn't get you anything\"","Bow stuck on someone's head","\"I'll just have a sliver\" (pie)","Someone takes a selfie","Someone counts the gifts left","Snow gets mentioned","Dessert before dinner","Someone loses the TV remote","Someone tells a dad joke"];
 const BONUS={line:10,blackout:25};
 const LINES=[];for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}LINES.push([0,6,12,18,24],[4,8,12,16,20]);
@@ -98,7 +101,8 @@ const app=document.getElementById('app'),who=document.getElementById('who'),stat
 const S={events:{},players:{},config:{rule:'line'},eventsLoaded:false,playersLoaded:false};
 let mode=null,db=null,view='card',pending=false,readOnly=false,unsubs=[];
 let meId=null;
-const meKey=()=>'rxb_me_'+mode;
+const LOCAL_KEY='rxb_local'+(GAME==='family'?'':'_'+GAME);
+const meKey=()=>'rxb_me_'+mode+(GAME==='family'?'':'_'+GAME);
 const me=()=>S.players[meId]||null;
 
 /* ---------- storage backends ---------- */
@@ -107,15 +111,15 @@ const queues={};
 function q(key,fn){
   queues[key]=(queues[key]||Promise.resolve()).then(async()=>{const{error}=await fn();if(error)throw error}).catch(()=>showBanner("That didn't save — check your connection and try again."));
 }
-function saveLocal(){if(mode==='local')ls.set('rxb_local',JSON.stringify({events:S.events,players:S.players,config:S.config}))}
-function savePlayer(p){S.players[p.id]=p;if(mode==='remote')q('p'+p.id,()=>db.from('players').upsert({id:p.id,data:p,updated_at:new Date().toISOString()}));else saveLocal();render()}
-function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That one\'s already on the list.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')q('ev'+id,()=>db.from('events').insert({id,text,by_name:by}));else saveLocal();render()}
-function setRule(rule){S.config={...S.config,rule};if(mode==='remote')q('cfg',()=>db.from('config').update({rule}).eq('id','game'));else saveLocal();render()}
+function saveLocal(){if(mode==='local')ls.set(LOCAL_KEY,JSON.stringify({events:S.events,players:S.players,config:S.config}))}
+function savePlayer(p){S.players[p.id]=p;if(mode==='remote')q('p'+p.id,()=>db.from('players').upsert({id:p.id,game:GAME,data:p,updated_at:new Date().toISOString()}));else saveLocal();render()}
+function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That one\'s already on the list.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')q('ev'+id,()=>db.from('events').insert({id,text,by_name:by,game:GAME}));else saveLocal();render()}
+function setRule(rule){S.config={...S.config,rule};if(mode==='remote')q('cfg',()=>db.from('config').update({rule}).eq('id',GAME));else saveLocal();render()}
 
 function startLocal(note){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
   mode='local';readOnly=false;
-  let saved=null;try{saved=JSON.parse(ls.get('rxb_local')||'null')}catch(e){}
+  let saved=null;try{saved=JSON.parse(ls.get(LOCAL_KEY)||'null')}catch(e){}
   if(saved){S.events=saved.events||{};S.players=saved.players||{};S.config=saved.config||{rule:'line'}}
   else{S.events={};DEFAULT_EVENTS.forEach((t,i)=>S.events['e'+String(i+1).padStart(3,'0')]={text:t,by:'',at:0});S.players={};S.config={rule:'line'};saveLocal()}
   S.eventsLoaded=S.playersLoaded=true;
@@ -125,7 +129,7 @@ function startLocal(note){
 
 function applyPlayer(row){const mine=S.players[row.id];if(row.id===meId&&mine&&(mine.v||0)>(row.data.v||0))return;S.players[row.id]=row.data}
 async function loadAll(){
-  const[e,p,c]=await Promise.all([db.from('events').select('id,text,by_name'),db.from('players').select('id,data'),db.from('config').select('rule').eq('id','game').maybeSingle()]);
+  const[e,p,c]=await Promise.all([db.from('events').select('id,text,by_name').eq('game',GAME),db.from('players').select('id,data').eq('game',GAME),db.from('config').select('rule').eq('id',GAME).maybeSingle()]);
   if(e.error||p.error)throw e.error||p.error;
   const ev={};e.data.forEach(r=>ev[r.id]={text:r.text,by:r.by_name||''});S.events=ev;
   const keep=S.players[meId];S.players={};p.data.forEach(applyPlayer);if(keep&&S.players[meId]&&(keep.v||0)>(S.players[meId].v||0))S.players[meId]=keep;
@@ -137,10 +141,10 @@ async function startRemote(){
   if(!window.supabase){clearTimeout(timer);startLocal('Couldn\'t load the shared game, so this one lives on this device only.');return}
   db=window.supabase.createClient(SB_URL,SB_KEY);mode='remote';meId=ls.get(meKey());
   try{await loadAll();clearTimeout(timer);showBanner('');render()}catch(err){clearTimeout(timer);showBanner("Can't reach the shared game.",true);return}
-  db.channel('bingo')
-    .on('postgres_changes',{event:'*',schema:'public',table:'players'},m=>{if(m.new&&m.new.id){applyPlayer(m.new);render()}})
-    .on('postgres_changes',{event:'*',schema:'public',table:'events'},m=>{if(m.new&&m.new.id){S.events[m.new.id]={text:m.new.text,by:m.new.by_name||''};render()}})
-    .on('postgres_changes',{event:'*',schema:'public',table:'config'},m=>{if(m.new&&m.new.rule){S.config={rule:m.new.rule};render()}})
+  db.channel('bingo-'+GAME)
+    .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:'game=eq.'+GAME},m=>{if(m.new&&m.new.id){applyPlayer(m.new);render()}})
+    .on('postgres_changes',{event:'*',schema:'public',table:'events',filter:'game=eq.'+GAME},m=>{if(m.new&&m.new.id){S.events[m.new.id]={text:m.new.text,by:m.new.by_name||''};render()}})
+    .on('postgres_changes',{event:'*',schema:'public',table:'config',filter:'id=eq.'+GAME},m=>{if(m.new&&m.new.rule){S.config={rule:m.new.rule};render()}})
     .subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='remote')loadAll().then(render).catch(()=>{})});
 }
