@@ -188,7 +188,7 @@ function tap(i){
 function tapLong(k){
   const p=me();if(!p||readOnly)return;
   const n={...p,longHit:[...(p.longHit||[])],v:(p.v||0)+1};
-  if(n.longHit.includes(k)){if(fills(n)<1){showBanner('Untap the ★ square you filled first, then you can undo the long shot.');return}n.longHit=n.longHit.filter(x=>x!==k)}
+  if(n.longHit.includes(k)){if(fills(n)<1){showBanner('Untap the ★ tile you filled first, then you can undo the long shot.');return}n.longHit=n.longHit.filter(x=>x!==k)}
   else n.longHit.push(k);
   savePlayer(n);
 }
@@ -199,12 +199,12 @@ function swapCard(){
   swapAsk=false;deal(n);savePlayer(n);scrollTo(0,0);
 }
 /* long shots and card swap, shown around the card */
-function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any square to fill it.'+(f>1?` (${f} to use)`:'')):null}
+function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any tile to fill it.'+(f>1?` (${f} to use)`:'')):null}
 function cardExtras(p){
   if(!p.card||!p.card.length)return[];
   const longs=(p.longs||[]).filter(k=>LONG_SHOTS[k]!=null);
   return[
-    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any square'),
+    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any tile'),
       $('div',{class:'longs'},longs.map(k=>{const hit=(p.longHit||[]).includes(k);return $('button',{class:'cell'+(hit?' on':''),'aria-pressed':hit?'true':'false',onclick:()=>tapLong(k)},LONG_SHOTS[k])}))]:null,
     $('div',{class:'card',style:'margin-top:14px'},
       swapAsk?$('div',{class:'row2'},$('span',{style:'flex:1'},`Swap for a new card? It costs ${SWAP_COST} points.`),$('button',{class:'btn',onclick:swapCard},'Yes, swap'),$('button',{class:'btn alt',onclick:()=>{swapAsk=false;render()}},'No'))
@@ -217,7 +217,7 @@ function join(name){
   deal(p);meId=p.id;ls.set(meKey(),meId);savePlayer(p);view='card';
 }
 function party(b,n){
-  document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the moments you\'ve had before, and nothing anyone has already marked.':'You\'ve used every moment left — add more on the Add tab.');
+  document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the tiles you\'ve had before, and nothing anyone has already marked.':'You\'ve used every tile left — add more on the Add tab.');
   document.getElementById('party').style.display='flex';document.getElementById('partyOk').focus();
 }
 document.getElementById('partyOk').onclick=()=>{document.getElementById('party').style.display='none'};
@@ -228,15 +228,15 @@ function joinView(){
   const inp=$('input',{type:'text',id:'name',placeholder:'Your name',maxlength:24,autocomplete:'given-name'});
   return [
     $('h2',{},'Grab a card'),
-    $('p',{class:'sub'},'Each card is 24 random Christmas moments plus a free square. Tap a square when it happens. Get '+(S.config.rule==='blackout'?'the whole card':'five in a row')+' to score a bonus and get a fresh card.'),
-    $('div',{class:'card'},$('form',{onsubmit:e=>{e.preventDefault();if(!S.eventsLoaded){showBanner('Still loading the moments — one sec.');return}if(readOnly)return;join(inp.value)}},inp,$('button',{class:'btn'},'Join'))),
+    $('p',{class:'sub'},'Each card has 24 random tiles plus a free one. Tap a tile when it happens. Get '+(S.config.rule==='blackout'?'the whole card':'five in a row')+' to score a bonus and get a fresh card.'),
+    $('div',{class:'card'},$('form',{onsubmit:e=>{e.preventDefault();if(!S.eventsLoaded){showBanner('Still loading the tiles — one sec.');return}if(readOnly)return;join(inp.value)}},inp,$('button',{class:'btn'},'Join'))),
     ps.length?$('div',{class:'card players'},$('p',{class:'sub'},'Already playing? Pick your name to continue on this device.'),
       $('ul',{class:'list'},ps.map(p=>$('li',{},$('button',{class:'btn alt',onclick:()=>{meId=p.id;ls.set(meKey(),meId);render()}},p.name))))):null
   ];
 }
 function cardView(){
   const p=me();
-  if(!p.card||!p.card.length)return[$('h2',{},'Out of moments'),$('p',{class:'sub'},'Every moment has either been on your cards or already happened. Add new ones on the Add tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card')];
+  if(!p.card||!p.card.length)return[$('h2',{},'Out of tiles'),$('p',{class:'sub'},'Every tile has either been on your cards or already happened. Add new ones on the Add tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card')];
   const dm=doneMap();
   const cells=[...Array(25).keys()].map(i=>{
     const id=cellId(p,i);
@@ -250,7 +250,7 @@ function cardView(){
   return[
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
-    p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Add tab.'):null,
+    p.card.includes(null)?$('p',{class:'sub'},'Running low on tiles — dashes are filler. Add more on the Add tab.'):null,
     $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.')
   ];
 }
@@ -264,13 +264,13 @@ function quickAdd(){
 }
 function addView(){
   const recent=Object.entries(S.events).filter(([id])=>id[0]==='u').slice(-8).reverse();
-  return[$('h2',{},'Add a moment'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
+  return[$('h2',{},'Add a tile'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
     recent.length?$('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:4px'},'Recently added'),$('ul',{class:'list'},recent.map(([,e])=>$('li',{},$('span',{class:'n'},e.text),e.by?$('span',{class:'pill'},e.by):null)))):null];
 }
 function boardView(){
   const ps=Object.values(S.players).sort((a,b)=>(b.points||0)-(a.points||0)||(b.cards||0)-(a.cards||0));
   if(!ps.length)return[$('h2',{},'Scores'),$('p',{class:'sub'},'Nobody has joined yet.')];
-  return[$('h2',{},'Scores'),$('p',{class:'sub'},`1 point per square, +${BONUS[S.config.rule]} for each bingo. Swapping a card costs ${SWAP_COST}.`),
+  return[$('h2',{},'Scores'),$('p',{class:'sub'},`1 point per tile, +${BONUS[S.config.rule]} for each bingo. Swapping a card costs ${SWAP_COST}.`),
     $('div',{class:'card'},$('ul',{class:'list'},ps.map((p,i)=>$('li',{},$('span',{class:'rank'},i+1),$('span',{class:'n'},p.name+(p.id===meId?' (you)':'')),$('span',{class:'pill r'},(p.cards||0)+' cards'),$('span',{class:'pts'},p.points||0))))),
     meId?$('button',{class:'btn alt',onclick:()=>{meId=null;ls.set(meKey(),'');view='card';render()}},'Not you? Switch player'):null];
 }
@@ -279,14 +279,14 @@ function rulesView(){
   const sec=(t,...body)=>$('div',{class:'card rules'},$('h3',{},t),...body);
   return[
     $('h2',{},'How to play'),
-    $('p',{class:'sub'},'No need to read every moment ahead of time. Just play and tap when stuff happens.'),
-    sec('Bingo',$('p',{},'This is your card. When something on it happens, tap the square. Tapped it by mistake? Tap it again to undo.'),
+    $('p',{class:'sub'},'No need to read every tile ahead of time. Just play and tap when stuff happens.'),
+    sec('Bingo',$('p',{},'This is your card. When something on it happens, tap the tile. Tapped it by mistake? Tap it again to undo.'),
       $('p',{style:'margin-top:6px'},`When you ${goal}, that's a bingo. You get a brand new card right away.`)),
     LONG_SHOTS.length?sec('Long shots',$('p',{},'Under your card are a few long shots: super rare things that probably won\'t happen.'),
-      $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any square on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
-    sec('Scores',$('ul',{},$('li',{},'1 point for every square you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
+      $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any tile on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
+    sec('Scores',$('ul',{},$('li',{},'1 point for every tile you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
     sec('Swapping your card',$('p',{},`Stuck with a card you don't like? Tap "Swap card" at the bottom of your card. It costs ${SWAP_COST} points and you get a fresh one. Points you already earned stay.`)),
-    sec('Add',$('p',{},'Add new moments at any time. Don\'t worry about duplicates. It goes in the pool of bingo squares for upcoming bingo cards.'))
+    sec('Add',$('p',{},'Add new tiles at any time. Don\'t worry about duplicates. It goes in the pool of bingo tiles for upcoming bingo cards.'))
   ];
 }
 
