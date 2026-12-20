@@ -286,8 +286,7 @@ function rulesView(){
       $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any square on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
     sec('Scores',$('ul',{},$('li',{},'1 point for every square you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
     sec('Swapping your card',$('p',{},`Stuck with a card you don't like? Tap "Swap card" at the bottom of your card. It costs ${SWAP_COST} points and you get a fresh one. Points you already earned stay.`)),
-    sec('Add',$('p',{},'Think of something that might happen? Type it in and tap Add. It goes into everyone\'s next cards.'),
-      $('ul',{},$('li',{},'Keep it short so it fits in a square.'),$('li',{},'Got a list? Upload a file with one idea per line.'),$('li',{},'Don\'t worry about repeats. The app catches them for you.')))
+    sec('Add',$('p',{},'Add new moments at any time. Don\'t worry about duplicates. It goes in the pool of bingo squares for upcoming bingo cards.'))
   ];
 }
 
