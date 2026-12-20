@@ -120,6 +120,7 @@ header .tag.fade{opacity:0}
 main{max-width:640px;margin:0 auto;padding:26px 12px 14px}
 h2{font:26px/1.1 "Alfa Slab One",serif;margin:4px 0 10px;color:light-dark(var(--red),var(--gold));letter-spacing:.01em;text-shadow:1px 1px 0 light-dark(rgba(217,164,65,.6),rgba(0,0,0,.5))}
 .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.ideasdoc a{color:var(--red);font-weight:700;text-decoration:underline}
 .bingohead{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 11px;margin-bottom:-2px}
 .bingohead span{font:clamp(22px,7vw,34px)/1.1 "Alfa Slab One",serif;text-align:center;color:light-dark(var(--red),#e8443a);text-shadow:2px 2px 0 var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--green);padding:8px;border-radius:6px;
@@ -180,6 +181,7 @@ nav button[aria-current=page]{color:#fbf0d6;background:rgba(0,0,0,.18);box-shado
 <script>
 {
 const GAME=/\/cousins(\/|$)/.test(location.pathname)?'cousins':'family';
+const IDEAS_DOC=GAME==='cousins'?'https://docs.google.com/document/d/1i5rBPamGXbVAN7PA-EO1D1h1VWoKYiiQUE9GvCppbdg/view':'https://docs.google.com/document/d/1QUTOsM-lOho6MLXfY-b7IlBJg0QSwew9OC2cKrRQXrg/view';
 const TITLE=GAME==='cousins'?'Ryan Cousins Christmas Bingo':'Ryan Family Christmas Bingo';
 /* Tagline: rotating lines from A Christmas Story */
 {const QUOTES=["\u201cYou\u2019ll shoot your eye out, kid.\u201d","\u201cIt\u2019s a major award!\u201d","\u201cFra-gee-lay. That must be Italian!\u201d","\u201cI triple-dog-dare ya!\u201d","\u201cOh\u2026 fudge.\u201d","\u201cBe sure to drink your Ovaltine.\u201d","\u201cI can\u2019t put my arms down!\u201d","\u201cShow me how the piggies eat!\u201d","\u201cHe looks like a deranged Easter bunny.\u201d","\u201cRandy lay there like a slug. It was his only defense.\u201d"];
@@ -382,6 +384,7 @@ function quickAdd(){
 function addView(){
   const recent=Object.entries(S.events).filter(([id])=>id[0]==='u').slice(-8).reverse();
   return[$('h2',{},'Add a tile'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
+    $('p',{class:'sub ideasdoc'},'Want to browse the big list of ideas? ',$('a',{href:IDEAS_DOC,target:'_blank',rel:'noopener'},'Open the ideas doc'),'.'),
     window.RXBIdeas?RXBIdeas.uploadCard({$,eventTexts:()=>Object.values(S.events).map(e=>e.text),addMany:addEvents,rerender:render}):null,
     recent.length?$('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:4px'},'Recently added'),$('ul',{class:'list'},recent.map(([,e])=>$('li',{},$('span',{class:'n'},e.text),e.by?$('span',{class:'pill'},e.by):null)))):null];
 }
