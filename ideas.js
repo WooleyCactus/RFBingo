@@ -4,7 +4,7 @@
 (function(root){
 'use strict';
 const MAX=42;            // longest text that still fits a square on a phone
-const MAX_FILE=300*1024; // bytes
+const MAX_FILE=10*1024*1024; // bytes
 const MAX_IDEAS=300;
 
 /* ---------- reading files ---------- */
@@ -106,20 +106,29 @@ function review(lines,existingTexts){
 function findDuplicate(text,existingTexts){const s=sig(text);const hit=existingTexts.find(t=>similar(sig(t),s));return hit||''}
 
 /* ---------- Add-tab card ---------- */
+// Word, PDF, Excel and RTF readers live in files.js, fetched the first time someone picks a file.
+const SRC=typeof document!=='undefined'&&document.currentScript?document.currentScript.src:'';
+const ACCEPT='.txt,.csv,.tsv,.md,.markdown,.rtf,.docx,.doc,.odt,.xlsx,.pdf,.htm,.html,text/plain,text/csv,text/markdown,text/rtf,application/rtf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.text,application/msword';
+let filesP=null;
+function loadFiles(){
+  if(root.RXBFiles)return Promise.resolve(root.RXBFiles);
+  return filesP=filesP||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=new URL('files.js',SRC||location.href).href;
+    sc.onload=()=>root.RXBFiles?ok(root.RXBFiles):no(new Error('load'));sc.onerror=()=>{filesP=null;no(new Error("Couldn't load the file reader. Check your connection and try again."))};document.head.append(sc)});
+}
 let state=null; // {items,truncated,name} | {error}
 function uploadCard(ctx){
   const{$,eventTexts,addMany,rerender}=ctx;
-  const pick=$('input',{type:'file',accept:'.txt,.csv,text/plain,text/csv',style:'position:absolute;width:1px;height:1px;opacity:0;overflow:hidden',
+  const pick=$('input',{type:'file',accept:ACCEPT,style:'position:absolute;width:1px;height:1px;opacity:0;overflow:hidden',
     onchange:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-      if(f.size>MAX_FILE){state={error:'That file is too big. Try one under 300 KB.'};rerender();return}
-      const r=new FileReader();
-      r.onload=()=>{const lines=readIdeas(f.name,r.result);
-        state=lines.length?{...review(lines,eventTexts()),name:f.name}:{error:'No ideas found in that file. Put one idea per line.'};rerender()};
-      r.onerror=()=>{state={error:"Couldn't read that file."};rerender()};
-      r.readAsText(f)}});
+      if(f.size>MAX_FILE){state={error:'That file is too big. Try one under 10 MB.'};rerender();return}
+      state={busy:'Reading '+f.name+'…'};rerender();
+      loadFiles().then(F=>F.extract(f)).then(({name,text})=>{const lines=readIdeas(name,text);
+        state=lines.length?{...review(lines,eventTexts()),name:f.name}:{error:'No ideas found in that file. Put one idea per line.'};rerender()})
+      .catch(err=>{state={error:(err&&err.message&&!/^load$/.test(err.message)?err.message:"Couldn't read that file.")};rerender()})}});
   const chooser=$('label',{class:'btn',style:'display:inline-flex;align-items:center;justify-content:center;position:relative'},pick,state&&state.items?'Choose a different file':'Choose a file');
-  const head=[$('p',{class:'sub',style:'margin-bottom:8px'},'Got a list on your phone? Upload a .txt or .csv file with one idea per line. Long ideas get shortened to fit a tile, and anything already on the list is skipped.'),chooser];
+  const head=[$('p',{class:'sub',style:'margin-bottom:8px'},'Got a list on your phone? Upload a file with one idea per line: Word, PDF, Excel, CSV or plain text all work. To use a Google Doc, download it as Word or PDF first. Long ideas get shortened to fit a tile, and anything already on the list is skipped.'),chooser];
   if(!state)return $('div',{class:'card'},head);
+  if(state.busy)return $('div',{class:'card'},head,$('p',{class:'sub',style:'margin:8px 0 0'},state.busy));
   if(state.error)return $('div',{class:'card'},head,$('p',{class:'sub',style:'margin:8px 0 0'},state.error));
   const items=state.items,on=items.filter(i=>i.on&&i.text.trim());
   const dups=items.filter(i=>i.dupOf).length,short=items.filter(i=>i.shortened).length;
