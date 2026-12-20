@@ -77,6 +77,7 @@ nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--re
 </style>
 <nav>
   <button data-v="card" aria-current="page">My card</button>
+  <button data-v="add">Add</button>
   <button data-v="board">Scores</button>
   <button data-v="events">Moments</button>
 </nav>
@@ -196,7 +197,7 @@ function joinView(){
 }
 function cardView(){
   const p=me();
-  if(!p.card||!p.card.length)return[$('h2',{},'Out of moments'),$('p',{class:'sub'},'Every moment has either been on your cards or already happened. Add new ones on the Moments tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card'),quickAdd()];
+  if(!p.card||!p.card.length)return[$('h2',{},'Out of moments'),$('p',{class:'sub'},'Every moment has either been on your cards or already happened. Add new ones on the Moments tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card')];
   const dm=doneMap();
   const cells=[...Array(25).keys()].map(i=>{
     const id=cellId(p,i);
@@ -211,17 +212,21 @@ function cardView(){
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
     p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Moments tab.'):null,
-    $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.'),
-    quickAdd()
+    $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.')
   ];
 }
 let addedNote='';
 function quickAdd(){
   const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80});
   return $('div',{class:'card'},
-    $('p',{class:'sub',style:'margin-bottom:8px'},'Add a moment — it goes into everyone\'s next cards.'),
+    
     $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
     addedNote?$('p',{class:'sub',style:'margin:8px 0 0'},addedNote):null);
+}
+function addView(){
+  const recent=Object.entries(S.events).filter(([id])=>id[0]==='u').slice(-8).reverse();
+  return[$('h2',{},'Add a moment'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
+    recent.length?$('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:4px'},'Recently added'),$('ul',{class:'list'},recent.map(([,e])=>$('li',{},$('span',{class:'n'},e.text),e.by?$('span',{class:'pill'},e.by):null)))):null];
 }
 function boardView(){
   const ps=Object.values(S.players).sort((a,b)=>(b.points||0)-(a.points||0)||(b.cards||0)-(a.cards||0));
@@ -232,13 +237,10 @@ function boardView(){
 function eventsView(){
   const dm=doneMap();const ids=Object.keys(S.events);
   const avail=ids.filter(id=>!dm[id]).length;
-  const inp=$('input',{type:'text',id:'newEvent',placeholder:'e.g. Uncle Pat tells the fishing story',maxlength:80});
-  const order=ids.sort((a,b)=>(dm[b]?1:0)-(dm[a]?1:0)||S.events[a].text.localeCompare(S.events[b].text));
+    const order=ids.sort((a,b)=>(dm[b]?1:0)-(dm[a]?1:0)||S.events[a].text.localeCompare(S.events[b].text));
   return[
     $('h2',{},'Moments'),
     $('p',{class:'sub'},`${ids.length} moments · ${ids.length-avail} have happened · ${avail} still up for grabs`),
-    $('div',{class:'card'},$('p',{class:'sub'},'Add your own family in-jokes. New cards will start including them.'),
-      $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(t&&!readOnly){addEvent(t.slice(0,80));inp.value=''}}},inp,$('button',{class:'btn'},'Add'))),
     $('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:8px'},'A card is finished by'),
       $('div',{class:'choose'},[['line','Five in a row'],['blackout','Whole card']].map(([k,l])=>$('button',{class:'btn alt','aria-pressed':S.config.rule===k?'true':'false',onclick:()=>setRule(k)},l)))),
     $('div',{class:'card'},$('ul',{class:'list'},order.map(id=>$('li',{},$('span',{class:'n'},S.events[id].text),dm[id]?$('span',{class:'pill'},'✓ '+dm[id].map(p=>p.name).join(', ')):null)))),
@@ -258,6 +260,7 @@ function render(){
   if(mode==='remote'&&!(S.eventsLoaded&&S.playersLoaded))out=[$('p',{class:'sub'},'Loading the game…')];
   else if(view==='board')out=boardView();
   else if(view==='events')out=eventsView();
+  else if(view==='add')out=addView();
   else out=p?cardView():joinView();
   app.replaceChildren(...out.flat().filter(Boolean));
 }
