@@ -16,6 +16,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Family Bingo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// iPhone home-screen app: with the see-through status bar, iOS can stop fixed
+// elements short of the screen bottom by the status bar's height. Measure that
+// gap and drop the tab bar into it. Does nothing in a normal browser tab.
+(()=>{if(navigator.standalone!==true)return;
+ const fit=()=>{const nav=document.querySelector('nav');if(!nav)return;
+  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+  if(innerWidth>innerHeight)return;
+  document.documentElement.style.setProperty('--navgap','0px');
+  const gap=Math.max(screen.width,screen.height)-nav.getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty('--navgap',(gap>0&&gap<120?gap:0)+'px')};
+ addEventListener('load',fit);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+ document.addEventListener('DOMContentLoaded',fit);setTimeout(fit,1000)})();
+</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <style>
 /* Family edition (green header; Cousins uses red): 1940s Midwest Christmas — cream paper, cranberry, pine, mustard, walnut */
@@ -144,7 +158,7 @@ form{display:flex;gap:8px}
 <main id="app"><p class="sub">Loading the game…</p></main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--red);border-top:3px double var(--gold);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--red);border-top:3px double var(--gold);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5;bottom:calc(-1 * var(--navgap,0px))}
 nav button{flex:1;background:none;border:0;color:#d9c9a3;padding:10px 4px 12px;min-height:56px;font:700 13px/1.2 "Courier Prime",monospace;text-transform:uppercase;letter-spacing:.06em}
 nav button[aria-current=page]{color:#fbf0d6;background:rgba(0,0,0,.18);box-shadow:inset 0 3px 0 var(--gold)}
 #party{position:fixed;inset:0;background:rgba(36,23,15,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
@@ -176,9 +190,6 @@ document.title=TITLE;document.querySelector('header h1').textContent=TITLE;
 const DEFAULT_EVENTS=["Someone falls asleep on the couch","Pet gets food from the table","Someone says \"you shouldn't have\"","A kid cries","Someone wears a Christmas sweater","Wrapping-paper ball fight","Someone gets socks","Someone gets a gift card","A toy needs batteries nobody has","Someone asks for the Wi-Fi password","Football is on TV","\"This is the last one!\" (gifts)","A gift needs assembly","A gift has no name tag","Someone talks about the weather","\"The kids are getting so big\"","\"Where did you get this?\"","Suspected re-gift","Someone already talks about returning a gift","Something gets burnt in the kitchen","Smoke alarm goes off","Group photo is taken","Group photo needs a retake","Someone sneaks a cookie before dinner","\"Who wants pie?\"","\"I'm so full\"","Someone goes back for seconds","A drink gets spilled","Someone sings a Christmas song","\"All I Want for Christmas Is You\" plays","Die Hard Christmas-movie debate","A Christmas movie gets put on","Someone dozes off during the movie","A board or card game starts","Argument over game rules","Someone FaceTimes a relative","Someone shows up late","Someone leaves early","\"What time is dinner?\"","Dinner runs later than planned","Childhood story gets told","Embarrassing story about someone","Happy tears","Kid plays with the box instead of the toy","Tape runs out","Someone wraps a gift last minute","Someone opens a gift meant for someone else","Someone shakes a present to guess","Someone guesses their gift right","Polite reaction to an odd gift","\"It's the thought that counts\"","Coffee pot gets refilled","Phone out at the dinner table","Someone talks about work","Someone complains about the drive","New Year's resolution comes up","\"Next year we should…\"","Leftovers packed to go","Someone does dishes unasked","Someone asks for a recipe","Ham vs. turkey opinions","Cookie eaten for breakfast","Pajamas worn past noon","Matching family pajamas","Someone wears a Santa hat","Pet wears a bow or costume","An ornament breaks","Tree lights flicker or go out","Someone steps on a toy","\"Santa's watching!\"","Kid meltdown before nap","An adult announces they need a nap","Someone steps outside for \"fresh air\"","Someone gets lost in a new gadget","Instructions get ignored","A card is read out loud","Cash falls out of a card","\"Family tradition!\"","Someone gets the hiccups","Someone gets called by the wrong name","Grandparent asks for tech help","\"Are you still doing ___?\"","Someone asks about dating, marriage or babies","Someone mentions how much something cost","\"That's a keeper\"","Hot chocolate gets made","Eggnog appears","A toast is made","Grace is said","Kids' table drama","Someone hides in the kitchen","\"I didn't get you anything\"","Bow stuck on someone's head","\"I'll just have a sliver\" (pie)","Someone takes a selfie","Someone counts the gifts left","Snow gets mentioned","Dessert before dinner","Someone loses the TV remote","Someone tells a dad joke"];
 const BONUS={line:10,blackout:25};
 const SWAP_COST=3;
-/* Long shots: family game only. Placeholder list until the family picks the real ones. */
-const LONG_SHOTS=GAME==='family'?["Someone proposes","Power goes out","Santa shows up in person","Someone cries over a gift","A pet opens a present","Someone falls off a chair","The tree tips over","Someone sleeps through gifts","Snow falls during dinner","A surprise guest arrives"]:[];
-const LONGS_PER_CARD=3;
 const LINES=[];for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}LINES.push([0,6,12,18,24],[4,8,12,16,20]);
 const $=(t,a={},...kids)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -253,20 +264,17 @@ function deal(p){
   const pick=pool.slice(0,24);
   p.card=pick.length?[...pick,...Array(24-pick.length).fill(null)]:[];
   p.seen=[...(p.seen||[]),...pick];
-  p.wild=[];p.longHit=[];p.blankOn=[];
-  if(LONG_SHOTS.length){const had=new Set(p.longSeen||[]);let ls2=shuffle([...LONG_SHOTS.keys()].filter(i=>!had.has(i)));if(ls2.length<LONGS_PER_CARD){p.longSeen=[];ls2=shuffle([...LONG_SHOTS.keys()])}p.longs=ls2.slice(0,LONGS_PER_CARD);p.longSeen=[...(p.longSeen||[]),...p.longs]}
+  p.blankOn=[];
 }
-const fills=p=>(p.longHit||[]).length-(p.wild||[]).length;
 const cellId=(p,i)=>i===12?'FREE':p.card[i<12?i:i-1];
-const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||(id===null?(p.blankOn||[]).includes(i<12?i:i-1):(p.done||[]).includes(id))||(p.wild||[]).includes(id)};
+const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||(id===null?(p.blankOn||[]).includes(i<12?i:i-1):(p.done||[]).includes(id))};
 function complete(p){const on=i=>isOn(p,i);return S.config.rule==='blackout'?[...Array(25).keys()].every(on):LINES.some(l=>l.every(on))}
 function tap(i){
   const p=me();if(!p||readOnly)return;const id=cellId(p,i);if(id==='FREE')return;
   if(id===null){const k=i<12?i:i-1;const on=(p.blankOn||[]).includes(k);const n={...p,blankOn:on?p.blankOn.filter(x=>x!==k):[...(p.blankOn||[]),k],points:(p.points||0)+(on?-1:1),v:(p.v||0)+1};savePlayer(n);if(!on&&complete(n))askBingo();return}
-  const n={...p,done:[...(p.done||[])],wild:[...(p.wild||[])],v:(p.v||0)+1};
-  if(n.wild.includes(id)){n.wild=n.wild.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
+  const n={...p,done:[...(p.done||[])],v:(p.v||0)+1};
   if(n.done.includes(id)){n.done=n.done.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
-  if(fills(n)>0)n.wild.push(id);else n.done.push(id);
+  n.done.push(id);
   n.points=(n.points||0)+1;
   savePlayer(n);
   if(complete(n))askBingo();
@@ -303,27 +311,16 @@ function celebrate(){
   for(let k=0;k<44;k++){const e=$('span',{},bits[k%bits.length]);e.style.left=Math.random()*100+'vw';e.style.fontSize=(18+Math.random()*22)+'px';e.style.animationDuration=(2.4+Math.random()*2.2)+'s';e.style.animationDelay=(Math.random()*1.2)+'s';layer.append(e)}
   document.body.append(layer);setTimeout(()=>layer.remove(),6000);
 }
-function tapLong(k){
-  const p=me();if(!p||readOnly)return;
-  const n={...p,longHit:[...(p.longHit||[])],v:(p.v||0)+1};
-  if(n.longHit.includes(k)){if(fills(n)<1){showBanner('Untap the ★ tile you filled first, then you can undo the long shot.');return}n.longHit=n.longHit.filter(x=>x!==k)}
-  else n.longHit.push(k);
-  savePlayer(n);
-}
 let swapAsk=false;
 function swapCard(){
   const p=me();if(!p||readOnly||(p.points||0)<SWAP_COST)return;
   const n={...p,points:(p.points||0)-SWAP_COST,swaps:(p.swaps||0)+1,v:(p.v||0)+1};
   swapAsk=false;deal(n);savePlayer(n);scrollTo(0,0);
 }
-/* long shots and card swap, shown around the card */
-function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any tile to fill it.'+(f>1?` (${f} to use)`:'')):null}
+/* card swap, shown under the card */
 function cardExtras(p){
   if(!p.card||!p.card.length)return[];
-  const longs=(p.longs||[]).filter(k=>LONG_SHOTS[k]!=null);
   return[
-    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any tile'),
-      $('div',{class:'longs'},longs.map(k=>{const hit=(p.longHit||[]).includes(k);return $('button',{class:'cell'+(hit?' on':''),'aria-pressed':hit?'true':'false',onclick:()=>tapLong(k)},LONG_SHOTS[k])}))]:null,
     $('div',{class:'card',style:'margin-top:14px'},
       swapAsk?$('div',{class:'row2'},$('span',{style:'flex:1'},`Swap for a new card? It costs ${SWAP_COST} points.`),$('button',{class:'btn',onclick:swapCard},'Yes, swap'),$('button',{class:'btn alt',onclick:()=>{swapAsk=false;render()}},'No'))
       :$('div',{class:'row2'},$('span',{class:'sub',style:'flex:1;margin:0'},(p.points||0)>=SWAP_COST?`Don't like this card? Swap it for ${SWAP_COST} points.`:`You need ${SWAP_COST} points to swap your card.`),$('button',{class:'btn alt',disabled:(p.points||0)<SWAP_COST,onclick:()=>{swapAsk=true;render()}},'Swap card')))
@@ -361,9 +358,9 @@ function cardView(){
     const id=cellId(p,i);
     if(id==='FREE')return $('div',{class:'cell free'},'FREE');
     if(id===null){const bon=isOn(p,i);return $('button',{class:'cell blank'+(bon?' on':''),'aria-pressed':bon?'true':'false','aria-label':'Blank tile',onclick:()=>tap(i)},'—')}
-    const ev=S.events[id];const wild=(p.wild||[]).includes(id);const on=wild||(p.done||[]).includes(id);
+    const ev=S.events[id];const on=(p.done||[]).includes(id);
     const others=(dm[id]||[]).filter(x=>x.id!==p.id).map(x=>x.name);
-    return $('button',{class:'cell'+(on?' on':'')+(wild?' wild':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},ev?ev.text:'(removed)',others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
+    return $('button',{class:'cell'+(on?' on':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},$('span',{class:'t'},ev?ev.text:'(removed)'),others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
   });
   const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&isOn(p,i)).length;
   return[
@@ -371,7 +368,7 @@ function cardView(){
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
     p.card.includes(null)?$('p',{class:'sub'},'Running low on tiles. Blank tiles fill in when someone adds more on the Add tab.'):null,
-    $('p',{class:'sub'},'Tap again to undo a mistake. Names in red show who else has seen it happen.')
+    $('p',{class:'sub'},'Tap again to undo a mistake. Press and hold a tile to read all of it. Names in red show who else has seen it happen.')
   ];
 }
 let addedNote='',confirmDup='';
@@ -403,8 +400,6 @@ function rulesView(){
     $('p',{class:'sub'},'No need to read every tile ahead of time. Just play and tap when stuff happens.'),
     sec('Bingo',$('p',{},'This is your card. When something on it happens, tap the tile. Tapped it by mistake? Tap it again to undo.'),
       $('p',{style:'margin-top:6px'},`When you ${goal}, that's a bingo! The app asks you to double-check first. Tap "Yes" to get your points and a new card, or "Not yet" to go back and fix a mistake.`)),
-    LONG_SHOTS.length?sec('Long shots',$('p',{},'Under your card are a few long shots: super rare things that probably won\'t happen.'),
-      $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any tile on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
     sec('Scores',$('ul',{},$('li',{},'1 point for every tile you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
     sec('Swapping your card',$('p',{},`Stuck with a card you don't like? Tap "Swap card" at the bottom of your card. It costs ${SWAP_COST} points and you get a fresh one. Points you already earned stay.`)),
     sec('Add',$('p',{},'Add new tiles at any time. Don\'t worry about duplicates. It goes in the pool of bingo tiles for upcoming bingo cards.'))
@@ -421,6 +416,32 @@ function refillBlanks(){
   card.forEach((id,k)=>{if(id===null&&!on.has(k)&&pool.length){card[k]=pool.pop();added.push(card[k])}});
   if(added.length)savePlayer({...p,card,seen:[...(p.seen||[]),...added],v:(p.v||0)+1});
 }
+/* shrink each tile's text until it fits; press and hold a tile to read it in full */
+function fitTiles(){
+  app.querySelectorAll('.cell .t').forEach(t=>{
+    const c=t.parentElement;c.style.fontSize='';t.classList.remove('brk');
+    const tooBig=()=>t.offsetHeight>c.clientHeight-4||t.scrollWidth>t.clientWidth+1;
+    let fs=parseFloat(getComputedStyle(c).fontSize);
+    while(fs>6.5&&tooBig()){fs-=.5;c.style.fontSize=fs+'px'}
+    if(tooBig())t.classList.add('brk');
+  });
+}
+addEventListener('resize',()=>fitTiles());
+let holdTimer=null,held=false,peekEl=null;
+function peek(text){
+  if(!peekEl){peekEl=$('div',{class:'peek',role:'status'});document.body.append(peekEl)}
+  peekEl.textContent=text;peekEl.classList.add('show');
+  clearTimeout(peek.t);peek.t=setTimeout(()=>peekEl.classList.remove('show'),3500);
+}
+app.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.cell');held=false;clearTimeout(holdTimer);
+  if(!c||!c.querySelector('.t'))return;
+  holdTimer=setTimeout(()=>{held=true;peek(c.querySelector('.t').textContent)},450);
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>app.addEventListener(n,()=>clearTimeout(holdTimer)));
+app.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>6)clearTimeout(holdTimer)});
+app.addEventListener('click',e=>{if(held&&e.target.closest('.cell')){e.preventDefault();e.stopPropagation()}held=false},true);
+app.addEventListener('contextmenu',e=>{if(e.target.closest('.cell'))e.preventDefault()});
 function render(){
   const ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&app.contains(ae)&&ae.value){pending=true;return}
@@ -435,8 +456,9 @@ function render(){
   else if(view==='board')out=boardView();
   else if(view==='rules')out=rulesView();
   else if(view==='add')out=addView();
-  else out=p?[bingoNote(p),longNote(p),...cardView(),...cardExtras(p)]:joinView();
+  else out=p?[bingoNote(p),...cardView(),...cardExtras(p)]:joinView();
   app.replaceChildren(...out.flat().filter(Boolean));
+  fitTiles();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
 /* tab order and names live here */
@@ -447,9 +469,15 @@ startRemote();
 }
 </script>
 <style>
-/* long shots, card swap and rules */
-.cell.on,.cell.on.wild,.longs .cell.on{background:var(--red);color:#fff8ec;font-weight:800;box-shadow:inset 0 0 0 3px var(--gold),0 0 10px 2px rgba(242,193,78,.75);z-index:1}
-.cell.on::after,.cell.on.wild::after{content:none}
+/* card swap, bingo check and rules */
+.cell{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal;word-break:normal;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cell .t{display:block;width:100%;line-height:1.1;overflow-wrap:normal;word-break:normal}
+.cell .t.brk{overflow-wrap:anywhere}
+.grid .cell{padding:3px 2px}
+.peek{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:var(--paper,var(--panel));color:var(--paperInk,var(--ink));border:2px solid var(--gold);border-radius:10px;padding:12px 14px;font-weight:700;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:8;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .15s,transform .15s}
+.peek.show{opacity:1;transform:none}
+.cell.on{background:var(--red);color:#fff8ec;font-weight:800;box-shadow:inset 0 0 0 3px var(--gold),0 0 10px 2px rgba(242,193,78,.75);z-index:1}
+.cell.on::after{content:none}
 .cell.on .by{color:#ffe3a3}
 .cell.blank{cursor:pointer}
 .ask{position:fixed;inset:0;background:rgba(20,14,8,.82);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
@@ -463,9 +491,6 @@ startRemote();
 @keyframes snowfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(360deg)}}
 #party .box.pop{animation:bingopop .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bingopop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
-.longs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
-.longs .cell{aspect-ratio:auto;min-height:64px;border:2px dashed var(--gold)}
-.lsh{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 2px 0}
 .note{background:var(--gold);color:#1d1606;border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px}
 .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rules h3{font-size:17px;margin:0 0 4px}
