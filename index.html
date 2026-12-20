@@ -230,8 +230,40 @@ function tap(i){
   if(n.done.includes(id)){n.done=n.done.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
   if(fills(n)>0)n.wild.push(id);else n.done.push(id);
   n.points=(n.points||0)+1;
-  if(complete(n)){const b=BONUS[S.config.rule]||10;n.points+=b;n.cards=(n.cards||0)+1;deal(n);savePlayer(n);party(b,n)}
-  else savePlayer(n);
+  savePlayer(n);
+  if(complete(n))askBingo();
+}
+/* bingo: check with the player before awarding points and dealing a new card */
+const winLine=p=>S.config.rule==='blackout'?null:LINES.find(l=>l.every(i=>isOn(p,i)));
+let ask=null;
+function closeAsk(){if(ask){ask.remove();ask=null}}
+function askBingo(){
+  const p=me();if(!p||readOnly||!complete(p))return;closeAsk();
+  const line=winLine(p);
+  const names=line?line.map(i=>{const id=cellId(p,i);return id==='FREE'?'FREE':id===null?'(blank)':(S.events[id]?.text||'(removed)')}):[];
+  const yes=$('button',{class:'btn',onclick:claimBingo},"Yes, it's a bingo!");
+  ask=$('div',{class:'ask',role:'dialog','aria-modal':'true','aria-labelledby':'askT'},
+    $('div',{class:'box'},
+      $('h3',{id:'askT'},'Bingo?'),
+      $('p',{},line?'Make sure these really happened before you claim it:':'Make sure every tile really happened before you claim it.'),
+      names.length?$('ul',{},names.map(t=>$('li',{},t))):null,
+      $('div',{class:'askBtns'},yes,$('button',{class:'btn alt',onclick:closeAsk},'Not yet, go back'))));
+  document.body.append(ask);yes.focus();
+}
+function claimBingo(){
+  closeAsk();
+  const p=me();if(!p||readOnly||!complete(p))return;
+  const b=BONUS[S.config.rule]||10;
+  const n={...p,points:(p.points||0)+b,cards:(p.cards||0)+1,v:(p.v||0)+1};
+  deal(n);savePlayer(n);party(b,n);
+}
+function bingoNote(p){return p.card&&p.card.length&&complete(p)?$('div',{class:'note row2',role:'status'},$('span',{style:'flex:1'},'You have a bingo!'),$('button',{class:'btn',onclick:askBingo},'Claim it')):null}
+function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const bits=['❄️','🎄','🎁','⭐','🔔','❄️','🍪','✨'];
+  const layer=$('div',{class:'snow','aria-hidden':'true'});
+  for(let k=0;k<44;k++){const e=$('span',{},bits[k%bits.length]);e.style.left=Math.random()*100+'vw';e.style.fontSize=(18+Math.random()*22)+'px';e.style.animationDuration=(2.4+Math.random()*2.2)+'s';e.style.animationDelay=(Math.random()*1.2)+'s';layer.append(e)}
+  document.body.append(layer);setTimeout(()=>layer.remove(),6000);
 }
 function tapLong(k){
   const p=me();if(!p||readOnly)return;
@@ -267,6 +299,7 @@ function join(name){
 function party(b,n){
   document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the tiles you\'ve had before, and nothing anyone has already marked.':'You\'ve used every tile left — add more on the Add tab.');
   document.getElementById('party').style.display='flex';document.getElementById('partyOk').focus();
+  const box=document.querySelector('#party .box');box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');celebrate();
 }
 document.getElementById('partyOk').onclick=()=>{document.getElementById('party').style.display='none'};
 
@@ -331,7 +364,7 @@ function rulesView(){
     $('h2',{},'How to play'),
     $('p',{class:'sub'},'No need to read every tile ahead of time. Just play and tap when stuff happens.'),
     sec('Bingo',$('p',{},'This is your card. When something on it happens, tap the tile. Tapped it by mistake? Tap it again to undo.'),
-      $('p',{style:'margin-top:6px'},`When you ${goal}, that's a bingo. You get a brand new card right away.`)),
+      $('p',{style:'margin-top:6px'},`When you ${goal}, that's a bingo! The app asks you to double-check first. Tap "Yes" to get your points and a new card, or "Not yet" to go back and fix a mistake.`)),
     LONG_SHOTS.length?sec('Long shots',$('p',{},'Under your card are a few long shots: super rare things that probably won\'t happen.'),
       $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any tile on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
     sec('Scores',$('ul',{},$('li',{},'1 point for every tile you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
@@ -353,7 +386,7 @@ function render(){
   else if(view==='board')out=boardView();
   else if(view==='rules')out=rulesView();
   else if(view==='add')out=addView();
-  else out=p?[longNote(p),...cardView(),...cardExtras(p)]:joinView();
+  else out=p?[bingoNote(p),longNote(p),...cardView(),...cardExtras(p)]:joinView();
   app.replaceChildren(...out.flat().filter(Boolean));
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
@@ -366,6 +399,17 @@ startRemote();
 </script>
 <style>
 /* long shots, card swap and rules */
+.ask{position:fixed;inset:0;background:rgba(20,14,8,.82);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
+.ask .box{background:var(--paper,var(--panel));color:var(--paperInk,var(--ink));border-radius:8px;padding:22px 20px;max-width:360px;width:100%;border:4px double var(--red);box-shadow:0 0 0 6px var(--gold)}
+.ask h3{margin:0 0 6px;font-size:30px;color:var(--red);text-align:center}
+.ask p{margin:0 0 8px;font-size:15px}
+.ask ul{margin:0 0 14px;padding-left:20px;font-size:14px;font-weight:600}
+.askBtns{display:flex;flex-direction:column;gap:8px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden}
+.snow span{position:absolute;top:-50px;animation:snowfall linear forwards}
+@keyframes snowfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(360deg)}}
+#party .box.pop{animation:bingopop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bingopop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 .cell.on.wild{background:radial-gradient(circle at 50% 52%,rgba(217,164,65,.6) 0 58%,rgba(217,164,65,.25) 61%,transparent 64%),var(--paper,var(--panel));color:var(--paperInk,var(--ink))}
 .cell.on.wild::after{content:"★"}
 .longs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
