@@ -16,20 +16,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cousins Bingo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>
-// iPhone home-screen app: with the see-through status bar, iOS can stop fixed
-// elements short of the screen bottom by the status bar's height. Measure that
-// gap and drop the tab bar into it. Does nothing in a normal browser tab.
-(()=>{if(navigator.standalone!==true)return;
- const fit=()=>{const nav=document.querySelector('nav');if(!nav)return;
-  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
-  if(innerWidth>innerHeight)return;
-  document.documentElement.style.setProperty('--navgap','0px');
-  const gap=Math.max(screen.width,screen.height)-nav.getBoundingClientRect().bottom;
-  document.documentElement.style.setProperty('--navgap',(gap>0&&gap<120?gap:0)+'px')};
- addEventListener('load',fit);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
- document.addEventListener('DOMContentLoaded',fit);setTimeout(fit,1000)})();
-</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}))</script>
 <style>
 /* Cousins edition: 1940s Midwest Christmas — cream paper, cranberry, pine, mustard, walnut */
@@ -37,6 +23,10 @@
 --bg:light-dark(#efe0bf,#24170f);--panel:light-dark(#fbf3df,#352418);--ink:light-dark(#3a2316,#f4e7cb);--mute:light-dark(#7a5a40,#c9b08a);
 --green:#24503d;--red:#9e1f1f;--gold:#d9a441;--teal:#3f7d78;--line:light-dark(#d8c29a,#53392a);
 --paper:light-dark(#fbf3df,#f2e4c4);--paperInk:#3a2316}
+/* iPhone home-screen app: when the page is shorter than the screen, iOS sizes the
+   page short by the status bar's height and fixed bars stop above the bottom.
+   Keeping the page at least that much taller makes the tab bar reach the edge. */
+@media (display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 Bitter,Georgia,serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom));
@@ -158,7 +148,7 @@ form{display:flex;gap:8px}
 <main id="app"><p class="sub">Loading the game…</p></main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--green);border-top:3px double var(--gold);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5;bottom:calc(-1 * var(--navgap,0px))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--green);border-top:3px double var(--gold);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;background:none;border:0;color:#d9c9a3;padding:10px 4px 12px;min-height:56px;font:700 13px/1.2 "Courier Prime",monospace;text-transform:uppercase;letter-spacing:.06em}
 nav button[aria-current=page]{color:#fbf0d6;background:rgba(0,0,0,.18);box-shadow:inset 0 3px 0 var(--gold)}
 #party{position:fixed;inset:0;background:rgba(36,23,15,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
