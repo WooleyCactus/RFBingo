@@ -304,7 +304,7 @@ function render(){
   else if(view==='board')out=boardView();
   else if(view==='rules')out=rulesView();
   else if(view==='add')out=addView();
-  else out=p?[longNote(p),cardView(),cardExtras(p)]:joinView();
+  else out=p?[longNote(p),...cardView(),...cardExtras(p)]:joinView();
   app.replaceChildren(...out.flat().filter(Boolean));
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
