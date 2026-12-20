@@ -64,6 +64,11 @@ form{display:flex;gap:8px}
 .choose button{flex:1}
 .choose button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .players button{width:100%;text-align:left}
+</style>
+<main id="app"><p class="sub">Loading the game…</p></main>
+
+<style>
+/* long shots, card swap and rules */
 .cell.on.wild{background:light-dark(#7a5a12,#8a6a1c)}
 .cell.on.wild::after{content:"★"}
 .longs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -75,7 +80,6 @@ form{display:flex;gap:8px}
 .rules p{margin:0;font-size:15px}
 .rules ul{margin:6px 0 0;padding-left:20px;font-size:15px}
 </style>
-<main id="app"><p class="sub">Loading the game…</p></main>
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
