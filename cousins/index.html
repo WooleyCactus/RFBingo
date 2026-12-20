@@ -216,15 +216,16 @@ function deal(p){
   const pick=pool.slice(0,24);
   p.card=pick.length?[...pick,...Array(24-pick.length).fill(null)]:[];
   p.seen=[...(p.seen||[]),...pick];
-  p.wild=[];p.longHit=[];
+  p.wild=[];p.longHit=[];p.blankOn=[];
   if(LONG_SHOTS.length){const had=new Set(p.longSeen||[]);let ls2=shuffle([...LONG_SHOTS.keys()].filter(i=>!had.has(i)));if(ls2.length<LONGS_PER_CARD){p.longSeen=[];ls2=shuffle([...LONG_SHOTS.keys()])}p.longs=ls2.slice(0,LONGS_PER_CARD);p.longSeen=[...(p.longSeen||[]),...p.longs]}
 }
 const fills=p=>(p.longHit||[]).length-(p.wild||[]).length;
 const cellId=(p,i)=>i===12?'FREE':p.card[i<12?i:i-1];
-const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||id===null||(p.done||[]).includes(id)||(p.wild||[]).includes(id)};
+const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||(id===null?(p.blankOn||[]).includes(i<12?i:i-1):(p.done||[]).includes(id))||(p.wild||[]).includes(id)};
 function complete(p){const on=i=>isOn(p,i);return S.config.rule==='blackout'?[...Array(25).keys()].every(on):LINES.some(l=>l.every(on))}
 function tap(i){
-  const p=me();if(!p||readOnly)return;const id=cellId(p,i);if(id==='FREE'||id===null)return;
+  const p=me();if(!p||readOnly)return;const id=cellId(p,i);if(id==='FREE')return;
+  if(id===null){const k=i<12?i:i-1;const on=(p.blankOn||[]).includes(k);const n={...p,blankOn:on?p.blankOn.filter(x=>x!==k):[...(p.blankOn||[]),k],points:(p.points||0)+(on?-1:1),v:(p.v||0)+1};savePlayer(n);if(!on&&complete(n))askBingo();return}
   const n={...p,done:[...(p.done||[])],wild:[...(p.wild||[])],v:(p.v||0)+1};
   if(n.wild.includes(id)){n.wild=n.wild.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
   if(n.done.includes(id)){n.done=n.done.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
@@ -322,17 +323,17 @@ function cardView(){
   const cells=[...Array(25).keys()].map(i=>{
     const id=cellId(p,i);
     if(id==='FREE')return $('div',{class:'cell free'},'FREE');
-    if(id===null)return $('div',{class:'cell blank on'},'—');
+    if(id===null){const bon=isOn(p,i);return $('button',{class:'cell blank'+(bon?' on':''),'aria-pressed':bon?'true':'false','aria-label':'Blank tile',onclick:()=>tap(i)},'—')}
     const ev=S.events[id];const wild=(p.wild||[]).includes(id);const on=wild||(p.done||[]).includes(id);
     const others=(dm[id]||[]).filter(x=>x.id!==p.id).map(x=>x.name);
     return $('button',{class:'cell'+(on?' on':'')+(wild?' wild':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},ev?ev.text:'(removed)',others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
   });
-  const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&cellId(p,i)!==null&&isOn(p,i)).length;
+  const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&isOn(p,i)).length;
   return[
     $('div',{class:'bingohead','aria-hidden':'true'},[...'BINGO'].map(c=>$('span',{},c))),
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
-    p.card.includes(null)?$('p',{class:'sub'},'Running low on tiles — dashes are filler. Add more on the Add tab.'):null,
+    p.card.includes(null)?$('p',{class:'sub'},'Running low on tiles. Blank tiles fill in when someone adds more on the Add tab.'):null,
     $('p',{class:'sub'},'Tap again to undo a mistake. Names in red show who else has seen it happen.')
   ];
 }
@@ -373,10 +374,21 @@ function rulesView(){
   ];
 }
 
+let refilling=false;
+function refillBlanks(){
+  const p=me();if(!p||readOnly||!p.card||!p.card.includes(null))return;
+  if(mode==='remote'&&!(S.eventsLoaded&&S.playersLoaded))return;
+  const used=doneMap(),seen=new Set(p.seen||[]),on=new Set(p.blankOn||[]);
+  const pool=shuffle(Object.keys(S.events).filter(id=>!seen.has(id)&&!used[id]));
+  const card=[...p.card];let added=[];
+  card.forEach((id,k)=>{if(id===null&&!on.has(k)&&pool.length){card[k]=pool.pop();added.push(card[k])}});
+  if(added.length)savePlayer({...p,card,seen:[...(p.seen||[]),...added],v:(p.v||0)+1});
+}
 function render(){
   const ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&app.contains(ae)&&ae.value){pending=true;return}
   pending=false;
+  if(!refilling){refilling=true;try{refillBlanks()}finally{refilling=false}}
   const p=me();const n=Object.keys(S.players).length;
   who.replaceChildren(...(p?[$('b',{},p.points||0),$('span',{},p.name)]:[]));
   statusEl.textContent=mode==='remote'?(S.eventsLoaded&&S.playersLoaded?`Live · ${n} player${n===1?'':'s'}`:'Connecting…'):mode==='local'?`This device · ${n} player${n===1?'':'s'}`:'Connecting…';
@@ -399,6 +411,10 @@ startRemote();
 </script>
 <style>
 /* long shots, card swap and rules */
+.cell.on,.cell.on.wild,.longs .cell.on{background:var(--red);color:#fff8ec;font-weight:800;box-shadow:inset 0 0 0 3px var(--gold),0 0 10px 2px rgba(242,193,78,.75);z-index:1}
+.cell.on::after,.cell.on.wild::after{content:none}
+.cell.on .by{color:#ffe3a3}
+.cell.blank{cursor:pointer}
 .ask{position:fixed;inset:0;background:rgba(20,14,8,.82);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
 .ask .box{background:var(--paper,var(--panel));color:var(--paperInk,var(--ink));border-radius:8px;padding:22px 20px;max-width:360px;width:100%;border:4px double var(--red);box-shadow:0 0 0 6px var(--gold)}
 .ask h3{margin:0 0 6px;font-size:30px;color:var(--red);text-align:center}
@@ -410,8 +426,6 @@ startRemote();
 @keyframes snowfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(360deg)}}
 #party .box.pop{animation:bingopop .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bingopop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
-.cell.on.wild{background:radial-gradient(circle at 50% 52%,rgba(217,164,65,.6) 0 58%,rgba(217,164,65,.25) 61%,transparent 64%),var(--paper,var(--panel));color:var(--paperInk,var(--ink))}
-.cell.on.wild::after{content:"★"}
 .longs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .longs .cell{aspect-ratio:auto;min-height:64px;border:2px dashed var(--gold)}
 .lsh{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 2px 0}
