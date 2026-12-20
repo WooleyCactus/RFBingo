@@ -21,7 +21,7 @@ function parseCSV(text){
   row.push(cell);rows.push(row);
   return rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(Boolean));
 }
-const HEADER=/^(ideas?|moments?|text|squares?|events?|bingo|description|what)$/i;
+const HEADER=/^(ideas?|moments?|text|squares?|tiles?|events?|bingo|description|what)$/i;
 function ideasFromCSV(text){
   const rows=parseCSV(text);if(!rows.length)return[];
   let col=0,start=0;
@@ -118,7 +118,7 @@ function uploadCard(ctx){
       r.onerror=()=>{state={error:"Couldn't read that file."};rerender()};
       r.readAsText(f)}});
   const chooser=$('label',{class:'btn',style:'display:inline-flex;align-items:center;justify-content:center;position:relative'},pick,state&&state.items?'Choose a different file':'Choose a file');
-  const head=[$('p',{class:'sub',style:'margin-bottom:8px'},'Got a list on your phone? Upload a .txt or .csv file with one idea per line. Long ideas get shortened to fit a square, and anything already on the list is skipped.'),chooser];
+  const head=[$('p',{class:'sub',style:'margin-bottom:8px'},'Got a list on your phone? Upload a .txt or .csv file with one idea per line. Long ideas get shortened to fit a tile, and anything already on the list is skipped.'),chooser];
   if(!state)return $('div',{class:'card'},head);
   if(state.error)return $('div',{class:'card'},head,$('p',{class:'sub',style:'margin:8px 0 0'},state.error));
   const items=state.items,on=items.filter(i=>i.on&&i.text.trim());

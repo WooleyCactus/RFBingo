@@ -130,6 +130,10 @@ const TITLE=GAME==='cousins'?'Ryan Cousins Christmas Bingo':'Ryan Xmas bingo';
 document.title=TITLE;document.querySelector('header h1').textContent=TITLE;
 const DEFAULT_EVENTS=["Someone falls asleep on the couch","Pet gets food from the table","Someone says \"you shouldn't have\"","A kid cries","Someone wears a Christmas sweater","Wrapping-paper ball fight","Someone gets socks","Someone gets a gift card","A toy needs batteries nobody has","Someone asks for the Wi-Fi password","Football is on TV","\"This is the last one!\" (gifts)","A gift needs assembly","A gift has no name tag","Someone talks about the weather","\"The kids are getting so big\"","\"Where did you get this?\"","Suspected re-gift","Someone already talks about returning a gift","Something gets burnt in the kitchen","Smoke alarm goes off","Group photo is taken","Group photo needs a retake","Someone sneaks a cookie before dinner","\"Who wants pie?\"","\"I'm so full\"","Someone goes back for seconds","A drink gets spilled","Someone sings a Christmas song","\"All I Want for Christmas Is You\" plays","Die Hard Christmas-movie debate","A Christmas movie gets put on","Someone dozes off during the movie","A board or card game starts","Argument over game rules","Someone FaceTimes a relative","Someone shows up late","Someone leaves early","\"What time is dinner?\"","Dinner runs later than planned","Childhood story gets told","Embarrassing story about someone","Happy tears","Kid plays with the box instead of the toy","Tape runs out","Someone wraps a gift last minute","Someone opens a gift meant for someone else","Someone shakes a present to guess","Someone guesses their gift right","Polite reaction to an odd gift","\"It's the thought that counts\"","Coffee pot gets refilled","Phone out at the dinner table","Someone talks about work","Someone complains about the drive","New Year's resolution comes up","\"Next year we should…\"","Leftovers packed to go","Someone does dishes unasked","Someone asks for a recipe","Ham vs. turkey opinions","Cookie eaten for breakfast","Pajamas worn past noon","Matching family pajamas","Someone wears a Santa hat","Pet wears a bow or costume","An ornament breaks","Tree lights flicker or go out","Someone steps on a toy","\"Santa's watching!\"","Kid meltdown before nap","An adult announces they need a nap","Someone steps outside for \"fresh air\"","Someone gets lost in a new gadget","Instructions get ignored","A card is read out loud","Cash falls out of a card","\"Family tradition!\"","Someone gets the hiccups","Someone gets called by the wrong name","Grandparent asks for tech help","\"Are you still doing ___?\"","Someone asks about dating, marriage or babies","Someone mentions how much something cost","\"That's a keeper\"","Hot chocolate gets made","Eggnog appears","A toast is made","Grace is said","Kids' table drama","Someone hides in the kitchen","\"I didn't get you anything\"","Bow stuck on someone's head","\"I'll just have a sliver\" (pie)","Someone takes a selfie","Someone counts the gifts left","Snow gets mentioned","Dessert before dinner","Someone loses the TV remote","Someone tells a dad joke"];
 const BONUS={line:10,blackout:25};
+const SWAP_COST=3;
+/* Long shots: family game only. Placeholder list until the family picks the real ones. */
+const LONG_SHOTS=GAME==='family'?["Someone proposes","Power goes out","Santa shows up in person","Someone cries over a gift","A pet opens a present","Someone falls off a chair","The tree tips over","Someone sleeps through gifts","Snow falls during dinner","A surprise guest arrives"]:[];
+const LONGS_PER_CARD=3;
 const LINES=[];for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}LINES.push([0,6,12,18,24],[4,8,12,16,20]);
 const $=(t,a={},...kids)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -204,17 +208,48 @@ function deal(p){
   const pick=pool.slice(0,24);
   p.card=pick.length?[...pick,...Array(24-pick.length).fill(null)]:[];
   p.seen=[...(p.seen||[]),...pick];
+  p.wild=[];p.longHit=[];
+  if(LONG_SHOTS.length){const had=new Set(p.longSeen||[]);let ls2=shuffle([...LONG_SHOTS.keys()].filter(i=>!had.has(i)));if(ls2.length<LONGS_PER_CARD){p.longSeen=[];ls2=shuffle([...LONG_SHOTS.keys()])}p.longs=ls2.slice(0,LONGS_PER_CARD);p.longSeen=[...(p.longSeen||[]),...p.longs]}
 }
+const fills=p=>(p.longHit||[]).length-(p.wild||[]).length;
 const cellId=(p,i)=>i===12?'FREE':p.card[i<12?i:i-1];
-const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||id===null||(p.done||[]).includes(id)};
+const isOn=(p,i)=>{const id=cellId(p,i);return id==='FREE'||id===null||(p.done||[]).includes(id)||(p.wild||[]).includes(id)};
 function complete(p){const on=i=>isOn(p,i);return S.config.rule==='blackout'?[...Array(25).keys()].every(on):LINES.some(l=>l.every(on))}
 function tap(i){
   const p=me();if(!p||readOnly)return;const id=cellId(p,i);if(id==='FREE'||id===null)return;
-  const n={...p,done:[...(p.done||[])],v:(p.v||0)+1};
+  const n={...p,done:[...(p.done||[])],wild:[...(p.wild||[])],v:(p.v||0)+1};
+  if(n.wild.includes(id)){n.wild=n.wild.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
   if(n.done.includes(id)){n.done=n.done.filter(x=>x!==id);n.points=(n.points||0)-1;savePlayer(n);return}
-  n.done.push(id);n.points=(n.points||0)+1;
+  if(fills(n)>0)n.wild.push(id);else n.done.push(id);
+  n.points=(n.points||0)+1;
   if(complete(n)){const b=BONUS[S.config.rule]||10;n.points+=b;n.cards=(n.cards||0)+1;deal(n);savePlayer(n);party(b,n)}
   else savePlayer(n);
+}
+function tapLong(k){
+  const p=me();if(!p||readOnly)return;
+  const n={...p,longHit:[...(p.longHit||[])],v:(p.v||0)+1};
+  if(n.longHit.includes(k)){if(fills(n)<1){showBanner('Untap the ★ tile you filled first, then you can undo the long shot.');return}n.longHit=n.longHit.filter(x=>x!==k)}
+  else n.longHit.push(k);
+  savePlayer(n);
+}
+let swapAsk=false;
+function swapCard(){
+  const p=me();if(!p||readOnly||(p.points||0)<SWAP_COST)return;
+  const n={...p,points:(p.points||0)-SWAP_COST,swaps:(p.swaps||0)+1,v:(p.v||0)+1};
+  swapAsk=false;deal(n);savePlayer(n);scrollTo(0,0);
+}
+/* long shots and card swap, shown around the card */
+function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any tile to fill it.'+(f>1?` (${f} to use)`:'')):null}
+function cardExtras(p){
+  if(!p.card||!p.card.length)return[];
+  const longs=(p.longs||[]).filter(k=>LONG_SHOTS[k]!=null);
+  return[
+    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any tile'),
+      $('div',{class:'longs'},longs.map(k=>{const hit=(p.longHit||[]).includes(k);return $('button',{class:'cell'+(hit?' on':''),'aria-pressed':hit?'true':'false',onclick:()=>tapLong(k)},LONG_SHOTS[k])}))]:null,
+    $('div',{class:'card',style:'margin-top:14px'},
+      swapAsk?$('div',{class:'row2'},$('span',{style:'flex:1'},`Swap for a new card? It costs ${SWAP_COST} points.`),$('button',{class:'btn',onclick:swapCard},'Yes, swap'),$('button',{class:'btn alt',onclick:()=>{swapAsk=false;render()}},'No'))
+      :$('div',{class:'row2'},$('span',{class:'sub',style:'flex:1;margin:0'},(p.points||0)>=SWAP_COST?`Don't like this card? Swap it for ${SWAP_COST} points.`:`You need ${SWAP_COST} points to swap your card.`),$('button',{class:'btn alt',disabled:(p.points||0)<SWAP_COST,onclick:()=>{swapAsk=true;render()}},'Swap card')))
+  ];
 }
 function join(name){
   name=name.trim().slice(0,24);if(!name)return;
@@ -222,7 +257,7 @@ function join(name){
   deal(p);meId=p.id;ls.set(meKey(),meId);savePlayer(p);view='card';
 }
 function party(b,n){
-  document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the moments you\'ve had before, and nothing anyone has already marked.':'You\'ve used every moment left — add more on the Moments tab.');
+  document.getElementById('partyMsg').textContent=`+${b} bonus points. You're on ${n.points}. `+(n.card.length?'A fresh card is ready — none of the tiles you\'ve had before, and nothing anyone has already marked.':'You\'ve used every tile left — add more on the Add tab.');
   document.getElementById('party').style.display='flex';document.getElementById('partyOk').focus();
 }
 document.getElementById('partyOk').onclick=()=>{document.getElementById('party').style.display='none'};
@@ -233,30 +268,30 @@ function joinView(){
   const inp=$('input',{type:'text',id:'name',placeholder:'Your name',maxlength:24,autocomplete:'given-name'});
   return [
     $('h2',{},'Grab a card'),
-    $('p',{class:'sub'},'Each card is 24 random Christmas moments plus a free square. Tap a square when it happens. Get '+(S.config.rule==='blackout'?'the whole card':'five in a row')+' to score a bonus and get a fresh card.'),
-    $('div',{class:'card'},$('form',{onsubmit:e=>{e.preventDefault();if(!S.eventsLoaded){showBanner('Still loading the moments — one sec.');return}if(readOnly)return;join(inp.value)}},inp,$('button',{class:'btn'},'Join'))),
+    $('p',{class:'sub'},'Each card has 24 random tiles plus a free one. Tap a tile when it happens. Get '+(S.config.rule==='blackout'?'the whole card':'five in a row')+' to score a bonus and get a fresh card.'),
+    $('div',{class:'card'},$('form',{onsubmit:e=>{e.preventDefault();if(!S.eventsLoaded){showBanner('Still loading the tiles — one sec.');return}if(readOnly)return;join(inp.value)}},inp,$('button',{class:'btn'},'Join'))),
     ps.length?$('div',{class:'card players'},$('p',{class:'sub'},'Already playing? Pick your name to continue on this device.'),
       $('ul',{class:'list'},ps.map(p=>$('li',{},$('button',{class:'btn alt',onclick:()=>{meId=p.id;ls.set(meKey(),meId);render()}},p.name))))):null
   ];
 }
 function cardView(){
   const p=me();
-  if(!p.card||!p.card.length)return[$('h2',{},'Out of moments'),$('p',{class:'sub'},'Every moment has either been on your cards or already happened. Add new ones on the Moments tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card')];
+  if(!p.card||!p.card.length)return[$('h2',{},'Out of tiles'),$('p',{class:'sub'},'Every tile has either been on your cards or already happened. Add new ones on the Add tab, then deal again.'),$('button',{class:'btn',onclick:()=>{const n={...p,v:(p.v||0)+1};deal(n);savePlayer(n)}},'Deal a new card')];
   const dm=doneMap();
   const cells=[...Array(25).keys()].map(i=>{
     const id=cellId(p,i);
     if(id==='FREE')return $('div',{class:'cell free'},'FREE');
     if(id===null)return $('div',{class:'cell blank on'},'—');
-    const ev=S.events[id];const on=(p.done||[]).includes(id);
+    const ev=S.events[id];const wild=(p.wild||[]).includes(id);const on=wild||(p.done||[]).includes(id);
     const others=(dm[id]||[]).filter(x=>x.id!==p.id).map(x=>x.name);
-    return $('button',{class:'cell'+(on?' on':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},ev?ev.text:'(removed)',others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
+    return $('button',{class:'cell'+(on?' on':'')+(wild?' wild':''),'aria-pressed':on?'true':'false',onclick:()=>tap(i)},ev?ev.text:'(removed)',others.length?$('span',{class:'by'},'✓ '+others.join(', ')):null);
   });
   const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&cellId(p,i)!==null&&isOn(p,i)).length;
   return[
     $('div',{class:'bingohead','aria-hidden':'true'},[...'BINGO'].map(c=>$('span',{},c))),
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
-    p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Moments tab.'):null,
+    p.card.includes(null)?$('p',{class:'sub'},'Running low on tiles — dashes are filler. Add more on the Add tab.'):null,
     $('p',{class:'sub'},'Tap again to undo a mistake. Names in red show who else has seen it happen.')
   ];
 }
@@ -270,27 +305,30 @@ function quickAdd(){
 }
 function addView(){
   const recent=Object.entries(S.events).filter(([id])=>id[0]==='u').slice(-8).reverse();
-  return[$('h2',{},'Add a moment'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
+  return[$('h2',{},'Add a tile'),$('p',{class:'sub'},'Spot something bingo-worthy? Add it and it goes into everyone\'s next cards.'),quickAdd(),
     window.RXBIdeas?RXBIdeas.uploadCard({$,eventTexts:()=>Object.values(S.events).map(e=>e.text),addMany:addEvents,rerender:render}):null,
     recent.length?$('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:4px'},'Recently added'),$('ul',{class:'list'},recent.map(([,e])=>$('li',{},$('span',{class:'n'},e.text),e.by?$('span',{class:'pill'},e.by):null)))):null];
 }
 function boardView(){
   const ps=Object.values(S.players).sort((a,b)=>(b.points||0)-(a.points||0)||(b.cards||0)-(a.cards||0));
   if(!ps.length)return[$('h2',{},'Scores'),$('p',{class:'sub'},'Nobody has joined yet.')];
-  return[$('h2',{},'Scores'),$('p',{class:'sub'},`1 point per moment, +${BONUS[S.config.rule]} for each finished card.`),
-    $('div',{class:'card'},$('ul',{class:'list'},ps.map((p,i)=>$('li',{},$('span',{class:'rank'},i+1),$('span',{class:'n'},p.name+(p.id===meId?' (you)':'')),$('span',{class:'pill r'},(p.cards||0)+' cards'),$('span',{class:'pts'},p.points||0)))))];
+  return[$('h2',{},'Scores'),$('p',{class:'sub'},`1 point per tile, +${BONUS[S.config.rule]} for each bingo. Swapping a card costs ${SWAP_COST}.`),
+    $('div',{class:'card'},$('ul',{class:'list'},ps.map((p,i)=>$('li',{},$('span',{class:'rank'},i+1),$('span',{class:'n'},p.name+(p.id===meId?' (you)':'')),$('span',{class:'pill r'},(p.cards||0)+' cards'),$('span',{class:'pts'},p.points||0))))),
+    meId?$('button',{class:'btn alt',onclick:()=>{meId=null;ls.set(meKey(),'');view='card';render()}},'Not you? Switch player'):null];
 }
-function eventsView(){
-  const dm=doneMap();const ids=Object.keys(S.events);
-  const avail=ids.filter(id=>!dm[id]).length;
-    const order=ids.sort((a,b)=>(dm[b]?1:0)-(dm[a]?1:0)||S.events[a].text.localeCompare(S.events[b].text));
+function rulesView(){
+  const b=BONUS[S.config.rule]||10,goal=S.config.rule==='blackout'?'fill the whole card':'get five in a row (across, down or corner to corner)';
+  const sec=(t,...body)=>$('div',{class:'card rules'},$('h3',{},t),...body);
   return[
-    $('h2',{},'Moments'),
-    $('p',{class:'sub'},`${ids.length} moments · ${ids.length-avail} have happened · ${avail} still up for grabs`),
-    $('div',{class:'card'},$('p',{class:'sub',style:'margin-bottom:8px'},'A card is finished by'),
-      $('div',{class:'choose'},[['line','Five in a row'],['blackout','Whole card']].map(([k,l])=>$('button',{class:'btn alt','aria-pressed':S.config.rule===k?'true':'false',onclick:()=>setRule(k)},l)))),
-    $('div',{class:'card'},$('ul',{class:'list'},order.map(id=>$('li',{},$('span',{class:'n'},S.events[id].text),dm[id]?$('span',{class:'pill'},'✓ '+dm[id].map(p=>p.name).join(', ')):null)))),
-    meId?$('button',{class:'btn alt',onclick:()=>{meId=null;ls.set(meKey(),'');render()}},'Switch player'):null
+    $('h2',{},'How to play'),
+    $('p',{class:'sub'},'No need to read every tile ahead of time. Just play and tap when stuff happens.'),
+    sec('Bingo',$('p',{},'This is your card. When something on it happens, tap the tile. Tapped it by mistake? Tap it again to undo.'),
+      $('p',{style:'margin-top:6px'},`When you ${goal}, that's a bingo. You get a brand new card right away.`)),
+    LONG_SHOTS.length?sec('Long shots',$('p',{},'Under your card are a few long shots: super rare things that probably won\'t happen.'),
+      $('p',{style:'margin-top:6px'},'If one does, tap it. Then tap any tile on your card to fill it in, even if that thing hasn\'t happened. You get a new set of long shots with each new card.')):null,
+    sec('Scores',$('ul',{},$('li',{},'1 point for every tile you tap.'),$('li',{},`+${b} points for every bingo.`),$('li',{},'Most points at the end wins.'))),
+    sec('Swapping your card',$('p',{},`Stuck with a card you don't like? Tap "Swap card" at the bottom of your card. It costs ${SWAP_COST} points and you get a fresh one. Points you already earned stay.`)),
+    sec('Add',$('p',{},'Add new tiles at any time. Don\'t worry about duplicates. It goes in the pool of bingo tiles for upcoming bingo cards.'))
   ];
 }
 
@@ -305,16 +343,31 @@ function render(){
   let out;
   if(mode==='remote'&&!(S.eventsLoaded&&S.playersLoaded))out=[$('p',{class:'sub'},'Loading the game…')];
   else if(view==='board')out=boardView();
-  else if(view==='events')out=eventsView();
+  else if(view==='rules')out=rulesView();
   else if(view==='add')out=addView();
-  else out=p?cardView():joinView();
+  else out=p?[longNote(p),...cardView(),...cardExtras(p)]:joinView();
   app.replaceChildren(...out.flat().filter(Boolean));
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
+/* tab order and names live here */
+document.querySelector('nav').replaceChildren(...[['card','Bingo'],['board','Scores'],['add','Add'],['rules','Rules']].map(([v,l])=>$('button',{'data-v':v},l)));
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;pending=false;document.activeElement?.blur?.();render();scrollTo(0,0)}));
 
 startRemote();
 }
 </script>
+<style>
+/* long shots, card swap and rules */
+.cell.on.wild{background:radial-gradient(circle at 50% 52%,rgba(217,164,65,.6) 0 58%,rgba(217,164,65,.25) 61%,transparent 64%),var(--paper,var(--panel));color:var(--paperInk,var(--ink))}
+.cell.on.wild::after{content:"★"}
+.longs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.longs .cell{aspect-ratio:auto;min-height:64px;border:2px dashed var(--gold)}
+.lsh{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 2px 0}
+.note{background:var(--gold);color:#1d1606;border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rules h3{font-size:17px;margin:0 0 4px}
+.rules p{margin:0;font-size:15px}
+.rules ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+</style>
 </body>
 </html>
