@@ -3,7 +3,7 @@
    Shared by the family page (/) and the cousins page (/cousins/). */
 (function(root){
 'use strict';
-const MAX=42;            // longest text that still fits a square on a phone
+const MAX=80;            // longest text a tile can show (tiles shrink their text to fit)
 const MAX_FILE=300*1024; // bytes
 const MAX_IDEAS=300;
 
