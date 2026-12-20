@@ -198,6 +198,19 @@ function swapCard(){
   const n={...p,points:(p.points||0)-SWAP_COST,swaps:(p.swaps||0)+1,v:(p.v||0)+1};
   swapAsk=false;deal(n);savePlayer(n);scrollTo(0,0);
 }
+/* long shots and card swap, shown around the card */
+function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any square to fill it.'+(f>1?` (${f} to use)`:'')):null}
+function cardExtras(p){
+  if(!p.card||!p.card.length)return[];
+  const longs=(p.longs||[]).filter(k=>LONG_SHOTS[k]!=null);
+  return[
+    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any square'),
+      $('div',{class:'longs'},longs.map(k=>{const hit=(p.longHit||[]).includes(k);return $('button',{class:'cell'+(hit?' on':''),'aria-pressed':hit?'true':'false',onclick:()=>tapLong(k)},LONG_SHOTS[k])}))]:null,
+    $('div',{class:'card',style:'margin-top:14px'},
+      swapAsk?$('div',{class:'row2'},$('span',{style:'flex:1'},`Swap for a new card? It costs ${SWAP_COST} points.`),$('button',{class:'btn',onclick:swapCard},'Yes, swap'),$('button',{class:'btn alt',onclick:()=>{swapAsk=false;render()}},'No'))
+      :$('div',{class:'row2'},$('span',{class:'sub',style:'flex:1;margin:0'},(p.points||0)>=SWAP_COST?`Don't like this card? Swap it for ${SWAP_COST} points.`:`You need ${SWAP_COST} points to swap your card.`),$('button',{class:'btn alt',disabled:(p.points||0)<SWAP_COST,onclick:()=>{swapAsk=true;render()}},'Swap card')))
+  ];
+}
 function join(name){
   name=name.trim().slice(0,24);if(!name)return;
   const p={id:rid('p'),name,card:[],seen:[],done:[],points:0,cards:0,v:1,joined:Date.now()};
@@ -239,19 +252,6 @@ function cardView(){
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
     p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Add tab.'):null,
     $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.')
-  ];
-}
-/* long shots and card swap, shown around the card */
-function longNote(p){const f=fills(p);return p.card&&p.card.length&&f>0?$('p',{class:'note',role:'status'},'Long shot! Tap any square to fill it.'+(f>1?` (${f} to use)`:'')):null}
-function cardExtras(p){
-  if(!p.card||!p.card.length)return[];
-  const longs=(p.longs||[]).filter(k=>LONG_SHOTS[k]!=null);
-  return[
-    longs.length?[$('p',{class:'lsh'},'Long shots · hit one to fill any square'),
-      $('div',{class:'longs'},longs.map(k=>{const hit=(p.longHit||[]).includes(k);return $('button',{class:'cell'+(hit?' on':''),'aria-pressed':hit?'true':'false',onclick:()=>tapLong(k)},LONG_SHOTS[k])}))]:null,
-    $('div',{class:'card',style:'margin-top:14px'},
-      swapAsk?$('div',{class:'row2'},$('span',{style:'flex:1'},`Swap for a new card? It costs ${SWAP_COST} points.`),$('button',{class:'btn',onclick:swapCard},'Yes, swap'),$('button',{class:'btn alt',onclick:()=>{swapAsk=false;render()}},'No'))
-      :$('div',{class:'row2'},$('span',{class:'sub',style:'flex:1;margin:0'},(p.points||0)>=SWAP_COST?`Don't like this card? Swap it for ${SWAP_COST} points.`:`You need ${SWAP_COST} points to swap your card.`),$('button',{class:'btn alt',disabled:(p.points||0)<SWAP_COST,onclick:()=>{swapAsk=true;render()}},'Swap card')))
   ];
 }
 let addedNote='';
