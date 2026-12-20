@@ -6,12 +6,22 @@
 <title>Ryan Xmas bingo</title>
 <meta name="claude:search" content="A family Christmas bingo game where each player gets a random 5x5 card of holiday moments and taps squares as they happen. Finishing a card scores bonus points and deals a fresh card with no repeated moments. Includes a live leaderboard and a shared list of moments anyone can add to. Also known as holiday bingo, family party bingo, Christmas Day bingo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@400;700&family=Alfa+Slab+One&family=Bitter:wght@400;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#24503d">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0b2219);--panel:light-dark(#fffdf8,#123327);--ink:light-dark(#14231c,#f3efe4);--mute:light-dark(#5b6b62,#a9bdb1);--green:#0f5132;--red:#c8102e;--gold:#e8b23a;--line:light-dark(#ddd3c0,#24493a)}
+/* Family edition (green header; Cousins uses red): 1940s Midwest Christmas — cream paper, cranberry, pine, mustard, walnut */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe0bf,#24170f);--panel:light-dark(#fbf3df,#352418);--ink:light-dark(#3a2316,#f4e7cb);--mute:light-dark(#7a5a40,#c9b08a);
+--green:#24503d;--red:#9e1f1f;--gold:#d9a441;--teal:#3f7d78;--line:light-dark(#d8c29a,#53392a);
+--paper:light-dark(#fbf3df,#f2e4c4);--paperInk:#3a2316}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{margin:0;color:var(--ink);font:16px/1.5 Bitter,Georgia,serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom));
+background-color:var(--bg);
+background-image:
+ repeating-linear-gradient(45deg,light-dark(rgba(158,31,31,.06),rgba(217,164,65,.05)) 0 2px,transparent 2px 22px),
+ repeating-linear-gradient(-45deg,light-dark(rgba(36,80,61,.06),rgba(217,164,65,.04)) 0 2px,transparent 2px 22px)}
 button,input{font:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -19,61 +29,89 @@ button,input{font:inherit}button{cursor:pointer}
 </head>
 <body>
 <style>
-header{background:var(--green);color:#fff8e8;padding:14px 16px 12px;padding-top:calc(14px + env(safe-area-inset-top))}
+header{position:relative;background:var(--green);color:#fbf0d6;padding:16px 16px 26px;padding-top:calc(16px + env(safe-area-inset-top));
+ background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 1px,transparent 1px 6px);
+ border-bottom:4px double var(--gold)}
+/* string of old-fashioned colored bulbs */
+header::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:22px;pointer-events:none;z-index:2;
+ background:
+  radial-gradient(ellipse 5px 7px at 12px 13px,#e8443a 90%,transparent 100%),
+  radial-gradient(ellipse 5px 7px at 40px 13px,#3fa36b 90%,transparent 100%),
+  radial-gradient(ellipse 5px 7px at 68px 13px,#f2c14e 90%,transparent 100%),
+  radial-gradient(ellipse 5px 7px at 96px 13px,#4a8fd1 90%,transparent 100%),
+  radial-gradient(ellipse 5px 7px at 124px 13px,#e07b39 90%,transparent 100%);
+ background-size:140px 22px;background-repeat:repeat-x;
+ filter:drop-shadow(0 0 4px rgba(255,214,120,.7))}
+header::before{content:"";position:absolute;left:0;right:0;bottom:3px;height:8px;pointer-events:none;
+ border-top:2px solid #2b1a10;border-radius:50%/0 0 100% 100%;opacity:.55}
 header .row{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font:700 34px/1.05 "Mountains of Christmas",cursive;margin:0;flex:1}
-#who{font-size:14px;text-align:right;line-height:1.3}
-#who b{font-size:22px;color:var(--gold);display:block}
-#status{max-width:640px;margin:6px auto 0;font-size:13px;opacity:.85}
-#banner{max-width:640px;margin:10px auto 0;padding:10px 12px;border-radius:10px;background:var(--gold);color:#1d1606;font-size:14px;display:none}
-#banner button{margin-top:6px;background:#1d1606;color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:40px}
+header .ttl{flex:1}
+header .eyebrow{font:700 11px/1 "Courier Prime",monospace;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:0 0 4px}
+header h1{font:700 clamp(30px,9vw,42px)/1 "Oleo Script",cursive;margin:0;color:#fbf0d6;text-shadow:2px 2px 0 #10291e,4px 4px 0 rgba(217,164,65,.55)}
+header .tag{font:italic 400 13px/1.3 Bitter,serif;margin:6px 0 0;opacity:.9}
+#who{font-size:13px;text-align:center;line-height:1.2;background:#fbf0d6;color:var(--paperInk);border:2px solid var(--gold);border-radius:6px;padding:6px 10px;box-shadow:3px 3px 0 #10291e;font-family:"Courier Prime",monospace}
+#who:empty{display:none}
+#who b{font:24px/1 "Alfa Slab One",serif;color:var(--red);display:block}
+#status{max-width:640px;margin:8px auto 0;font:700 12px/1.3 "Courier Prime",monospace;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+#banner{max-width:640px;margin:10px auto 0;padding:10px 12px;border-radius:6px;background:var(--gold);color:#2b1a10;font-size:14px;display:none;border:2px dashed #10291e}
+#banner button{margin-top:6px;background:#2b1a10;color:#fbf0d6;border:0;border-radius:6px;padding:8px 12px;min-height:40px}
 </style>
 <header>
-  <div class="row"><h1>Ryan Xmas bingo</h1><div id="who"></div></div>
+  <div class="row"><div class="ttl"><p class="eyebrow">★ Holiday Edition ★</p><h1>Ryan Xmas bingo</h1><p class="tag">Mark your card, family — the old-fashioned way.</p></div><div id="who"></div></div>
   <div id="status">Connecting…</div>
   <div id="banner"></div>
 </header>
 
 <style>
-main{max-width:640px;margin:0 auto;padding:14px 12px}
-h2{font-size:22px;margin:4px 0 10px;line-height:1.15}
+main{max-width:640px;margin:0 auto;padding:26px 12px 14px}
+h2{font:26px/1.1 "Alfa Slab One",serif;margin:4px 0 10px;color:light-dark(var(--red),var(--gold));letter-spacing:.01em;text-shadow:1px 1px 0 light-dark(rgba(217,164,65,.6),rgba(0,0,0,.5))}
 .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--red);padding:6px;border-radius:14px}
-.cell{aspect-ratio:1;border:0;border-radius:8px;background:var(--panel);color:var(--ink);font-size:clamp(9.5px,2.65vw,13px);line-height:1.15;padding:4px 3px;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;hyphens:auto;overflow-wrap:break-word;font-weight:600}
-.cell.on{background:light-dark(var(--green),#2e7d4f);color:#fff;box-shadow:inset 0 0 0 3px var(--gold)}
-.cell.on::after{content:"✓";position:absolute;top:2px;right:5px;color:var(--gold);font-size:15px;font-weight:800}
-.cell.free{background:var(--gold);color:#1d1606;font-weight:800;font-size:clamp(11px,3vw,15px)}
-.cell.blank{background:light-dark(#eee6d6,#1a3d2f);color:var(--mute)}
-.cell .by{position:absolute;bottom:2px;left:0;right:0;font-size:9px;font-weight:600;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
-.cell.on .by{color:var(--gold)}
-.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:10px 2px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
-.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-input[type=text]{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.bingohead{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 11px;margin-bottom:-2px}
+.bingohead span{font:clamp(22px,7vw,34px)/1.1 "Alfa Slab One",serif;text-align:center;color:light-dark(var(--red),#e8443a);text-shadow:2px 2px 0 var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--green);padding:8px;border-radius:6px;
+ border:3px solid var(--gold);box-shadow:0 0 0 3px var(--green),6px 8px 0 3px light-dark(rgba(58,35,22,.25),rgba(0,0,0,.45))}
+.cell{aspect-ratio:1;border:0;border-radius:3px;background:var(--paper);color:var(--paperInk);font-size:clamp(9.5px,2.6vw,13px);line-height:1.15;padding:4px 3px;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;hyphens:auto;overflow-wrap:break-word;font-weight:600;
+ box-shadow:inset 0 0 0 1px rgba(58,35,22,.18),inset 0 0 14px rgba(160,110,50,.18)}
+/* marked: a cranberry dauber stamp */
+.cell.on{background:radial-gradient(circle at 50% 52%,rgba(158,31,31,.34) 0 58%,rgba(158,31,31,.16) 61%,transparent 64%),var(--paper);color:#5a1010;font-weight:800}
+.cell.on::after{content:"★";position:absolute;top:1px;right:4px;color:var(--gold);font-size:15px;text-shadow:1px 1px 0 #5a1010}
+.cell.free{background:var(--red);color:#fbf0d6;font:clamp(11px,3.2vw,15px)/1.1 "Alfa Slab One",serif;letter-spacing:.06em;box-shadow:inset 0 0 0 3px var(--gold);flex-direction:column}
+.cell.free::before{content:"★";color:var(--gold);font-size:1.3em;line-height:1}
+.cell.blank{background:light-dark(#e6d3ad,#c9b48b);color:#7a5a40}
+.cell .by{position:absolute;bottom:2px;left:0;right:0;font:700 9px/1.2 "Courier Prime",monospace;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.cell.on .by{color:#5a1010}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:700 13px/1.4 "Courier Prime",monospace;color:var(--mute);margin:14px 2px 10px;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;box-shadow:4px 4px 0 light-dark(rgba(58,35,22,.12),rgba(0,0,0,.35));outline:1px dashed var(--line);outline-offset:-6px}
+.btn{background:var(--red);color:#fbf0d6;border:0;border-radius:6px;padding:10px 16px;min-height:44px;font-weight:800;letter-spacing:.03em;box-shadow:2px 2px 0 #5a1010}
+.btn:active{transform:translate(2px,2px);box-shadow:none}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+input[type=text]{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:"Courier Prime",monospace}
 form{display:flex;gap:8px}
 .list{list-style:none;margin:0;padding:0}
-.list li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dotted var(--line)}
 .list li:last-child{border:0}
 .list .n{flex:1}
-.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--green);color:#fff8e8;white-space:nowrap}
+.pill{font:700 12px/1.5 "Courier Prime",monospace;padding:2px 8px;border-radius:3px;background:var(--green);color:#fbf0d6;white-space:nowrap}
 .pill.r{background:var(--red)}
-.rank{font-weight:800;width:1.6em;color:var(--red)}
-.pts{font-weight:800;font-size:20px}
+.rank{font:20px/1 "Alfa Slab One",serif;width:1.6em;color:light-dark(var(--red),var(--gold))}
+.pts{font:22px/1 "Alfa Slab One",serif;color:var(--green)}
+@supports (color:light-dark(#000,#fff)){.pts{color:light-dark(var(--green),var(--gold))}}
 .choose{display:flex;gap:8px;flex-wrap:wrap}
 .choose button{flex:1}
-.choose button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.choose button[aria-pressed=true]{background:var(--green);color:#fbf0d6;border-color:var(--green)}
 .players button{width:100%;text-align:left}
 </style>
 <main id="app"><p class="sub">Loading the game…</p></main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 4px 12px;min-height:56px;font-weight:700;font-size:14px}
-nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
-#party{position:fixed;inset:0;background:rgba(8,26,18,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
-#party .box{background:var(--red);color:#fff;border-radius:18px;padding:28px 22px;text-align:center;max-width:340px;box-shadow:0 0 0 6px var(--gold)}
-#party h3{font:700 52px/1 "Mountains of Christmas",cursive;margin:0 0 8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--red);border-top:3px double var(--gold);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:#d9c9a3;padding:10px 4px 12px;min-height:56px;font:700 13px/1.2 "Courier Prime",monospace;text-transform:uppercase;letter-spacing:.06em}
+nav button[aria-current=page]{color:#fbf0d6;background:rgba(0,0,0,.18);box-shadow:inset 0 3px 0 var(--gold)}
+#party{position:fixed;inset:0;background:rgba(36,23,15,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
+#party .box{background:var(--paper);color:var(--paperInk);border-radius:6px;padding:28px 22px;text-align:center;max-width:340px;border:4px double var(--red);box-shadow:0 0 0 8px var(--gold),0 0 40px 10px rgba(242,193,78,.45)}
+#party .box::before{content:"★ ★ ★";display:block;color:var(--red);letter-spacing:.5em;font-size:14px;margin-bottom:6px}
+#party h3{font:58px/1 "Alfa Slab One",serif;margin:0 0 10px;color:var(--red);text-shadow:3px 3px 0 var(--gold)}
+#party .btn.alt{background:var(--red)!important;color:#fbf0d6!important;box-shadow:2px 2px 0 #5a1010}
 </style>
 <nav>
   <button data-v="card" aria-current="page">My card</button>
@@ -87,7 +125,7 @@ nav button[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--re
 <script>
 {
 const GAME=/\/cousins(\/|$)/.test(location.pathname)?'cousins':'family';
-const TITLE=GAME==='cousins'?'Ryan cousins Xmas bingo':'Ryan Xmas bingo';
+const TITLE=GAME==='cousins'?'Ryan Cousins Christmas Bingo':'Ryan Family Christmas Bingo';
 document.title=TITLE;document.querySelector('header h1').textContent=TITLE;
 const DEFAULT_EVENTS=["Someone falls asleep on the couch","Pet gets food from the table","Someone says \"you shouldn't have\"","A kid cries","Someone wears a Christmas sweater","Wrapping-paper ball fight","Someone gets socks","Someone gets a gift card","A toy needs batteries nobody has","Someone asks for the Wi-Fi password","Football is on TV","\"This is the last one!\" (gifts)","A gift needs assembly","A gift has no name tag","Someone talks about the weather","\"The kids are getting so big\"","\"Where did you get this?\"","Suspected re-gift","Someone already talks about returning a gift","Something gets burnt in the kitchen","Smoke alarm goes off","Group photo is taken","Group photo needs a retake","Someone sneaks a cookie before dinner","\"Who wants pie?\"","\"I'm so full\"","Someone goes back for seconds","A drink gets spilled","Someone sings a Christmas song","\"All I Want for Christmas Is You\" plays","Die Hard Christmas-movie debate","A Christmas movie gets put on","Someone dozes off during the movie","A board or card game starts","Argument over game rules","Someone FaceTimes a relative","Someone shows up late","Someone leaves early","\"What time is dinner?\"","Dinner runs later than planned","Childhood story gets told","Embarrassing story about someone","Happy tears","Kid plays with the box instead of the toy","Tape runs out","Someone wraps a gift last minute","Someone opens a gift meant for someone else","Someone shakes a present to guess","Someone guesses their gift right","Polite reaction to an odd gift","\"It's the thought that counts\"","Coffee pot gets refilled","Phone out at the dinner table","Someone talks about work","Someone complains about the drive","New Year's resolution comes up","\"Next year we should…\"","Leftovers packed to go","Someone does dishes unasked","Someone asks for a recipe","Ham vs. turkey opinions","Cookie eaten for breakfast","Pajamas worn past noon","Matching family pajamas","Someone wears a Santa hat","Pet wears a bow or costume","An ornament breaks","Tree lights flicker or go out","Someone steps on a toy","\"Santa's watching!\"","Kid meltdown before nap","An adult announces they need a nap","Someone steps outside for \"fresh air\"","Someone gets lost in a new gadget","Instructions get ignored","A card is read out loud","Cash falls out of a card","\"Family tradition!\"","Someone gets the hiccups","Someone gets called by the wrong name","Grandparent asks for tech help","\"Are you still doing ___?\"","Someone asks about dating, marriage or babies","Someone mentions how much something cost","\"That's a keeper\"","Hot chocolate gets made","Eggnog appears","A toast is made","Grace is said","Kids' table drama","Someone hides in the kitchen","\"I didn't get you anything\"","Bow stuck on someone's head","\"I'll just have a sliver\" (pie)","Someone takes a selfie","Someone counts the gifts left","Snow gets mentioned","Dessert before dinner","Someone loses the TV remote","Someone tells a dad joke"];
 const BONUS={line:10,blackout:25};
@@ -205,7 +243,7 @@ function cardView(){
   const dm=doneMap();
   const cells=[...Array(25).keys()].map(i=>{
     const id=cellId(p,i);
-    if(id==='FREE')return $('div',{class:'cell free'},'🎄 FREE');
+    if(id==='FREE')return $('div',{class:'cell free'},'FREE');
     if(id===null)return $('div',{class:'cell blank on'},'—');
     const ev=S.events[id];const on=(p.done||[]).includes(id);
     const others=(dm[id]||[]).filter(x=>x.id!==p.id).map(x=>x.name);
@@ -213,10 +251,11 @@ function cardView(){
   });
   const marked=[...Array(25).keys()].filter(i=>cellId(p,i)!=='FREE'&&cellId(p,i)!==null&&isOn(p,i)).length;
   return[
+    $('div',{class:'bingohead','aria-hidden':'true'},[...'BINGO'].map(c=>$('span',{},c))),
     $('div',{class:'grid'},cells),
     $('div',{class:'meta'},$('span',{},`Card #${(p.cards||0)+1} · ${marked} marked`),$('span',{},S.config.rule==='blackout'?`Blackout = +${BONUS.blackout}`:`Five in a row = +${BONUS.line}`)),
     p.card.includes(null)?$('p',{class:'sub'},'Running low on moments — dashes are filler. Add more on the Moments tab.'):null,
-    $('p',{class:'sub'},'Tap again to undo a mistake. Red names show who else has seen it happen.')
+    $('p',{class:'sub'},'Tap again to undo a mistake. Names in red show who else has seen it happen.')
   ];
 }
 let addedNote='';
