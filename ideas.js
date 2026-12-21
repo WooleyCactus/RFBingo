@@ -118,14 +118,32 @@ function review(lines,existingTexts){
   const existing=existingTexts.map(sig);const seen=[];const out=[];
   for(const line of lines.slice(0,MAX_IDEAS)){
     const short=shorten(line);const s1=sig(line),s2=sig(short);
-    const hit=existing.find(e=>similar(e,s1)||similar(e,s2));
-    const twin=!hit&&seen.find(e=>similar(e,s1)||similar(e,s2));
+    const close=e=>Math.max(related(e,s1),related(e,s2))>=1;   // same concept: ask before adding
+    const hit=existing.find(close);
+    const twin=!hit&&seen.find(close);
     out.push({orig:line,text:short,shortened:short!==tidy(line),dupOf:hit?hit.text:twin?twin.text:'',inFile:!!twin,on:!hit&&!twin});
     if(!hit&&!twin)seen.push(s2);
   }
   return{items:out,truncated:lines.length>MAX_IDEAS};
 }
 function findDuplicate(text,existingTexts){const s=sig(text);const hit=existingTexts.find(t=>similar(sig(t),s));return hit||''}
+/* Looser than similar(): ideas worth showing someone before they add theirs, best first.
+   Same person (or no one named) and sharing what happens. They decide, nothing is blocked. */
+function related(a,b){
+  if(a.norm&&a.norm===b.norm)return 3;
+  if(a.subj&&b.subj&&a.subj!==b.subj)return 0;
+  if(similar(a,b))return 2;
+  const A=a.set,B=b.set;if(!A.size||!B.size)return 0;
+  let inter=0;for(const w of A)if(B.has(w))inter++;
+  const small=Math.min(A.size,B.size),large=Math.max(A.size,B.size);
+  if(inter>=2&&inter/small>=0.5)return 1+inter/large;
+  if(inter===1&&large<=3&&a.subj&&a.subj===b.subj)return 0.5+inter/large;
+  return dice(a.bg,b.bg)>=0.75?1:0;
+}
+function findSimilar(text,existingTexts,limit=3){
+  const s=sig(text);
+  return existingTexts.map(t=>({t,r:related(sig(t),s)})).filter(x=>x.r>0).sort((x,y)=>y.r-x.r).slice(0,limit).map(x=>x.t);
+}
 
 /* ---------- Add-tab card ---------- */
 // Word, PDF, Excel and RTF readers live in files.js, fetched the first time someone picks a file.
@@ -157,7 +175,7 @@ function uploadCard(ctx){
   const summary=`${items.length} idea${items.length===1?'':'s'} in ${state.name}`+(dups?` · ${dups} look${dups===1?'s':''} like ${dups===1?'a duplicate':'duplicates'}`:'')+(short?` · ${short} shortened`:'')+(state.truncated?` · only the first ${MAX_IDEAS} were read`:'');
   const rows=items.map(it=>{
     const box=$('input',{type:'checkbox',checked:it.on,'aria-label':'Add this idea',style:'width:22px;height:22px;flex:none;accent-color:var(--green)',onchange:e=>{it.on=e.target.checked;rerender()}});
-    const txt=$('textarea',{rows:2,maxlength:MAX+8,'aria-label':'Idea text',style:'display:block;width:100%;font:inherit;font-size:16px;line-height:1.3;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none',oninput:e=>{it.text=e.target.value}},it.text);
+    const txt=$('textarea',{rows:2,maxlength:MAX,'aria-label':'Idea text',style:'display:block;width:100%;font:inherit;font-size:16px;line-height:1.3;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none',oninput:e=>{it.text=e.target.value}},it.text);
     const note=it.dupOf?(it.inFile?`Repeats “${it.dupOf}” earlier in the file`:`Looks like “${it.dupOf}”, already on the list`):it.shortened?`Was: ${it.orig}`:'';
     return $('li',{style:'align-items:flex-start'},box,$('div',{class:'n'},txt,note?$('div',{style:'font-size:12px;color:var(--mute);margin-top:2px'},note):null));
   });
@@ -167,11 +185,11 @@ function uploadCard(ctx){
     $('div',{style:'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap'},
       $('button',{class:'btn',disabled:!on.length,onclick:()=>{
         const texts=[];const have=eventTexts();
-        for(const it of on){const t=tidy(it.text).slice(0,MAX+8);if(t&&!have.concat(texts).some(x=>x.toLowerCase()===t.toLowerCase()))texts.push(t)}
+        for(const it of on){const t=tidy(it.text).slice(0,MAX);if(t&&!have.concat(texts).some(x=>x.toLowerCase()===t.toLowerCase()))texts.push(t)}
         state=null;addMany(texts,`Added ${texts.length} idea${texts.length===1?'':'s'} from the file.`)}},`Add ${on.length} idea${on.length===1?'':'s'}`),
       $('button',{class:'btn alt',onclick:()=>{state=null;rerender()}},'Cancel')));
 }
 
-root.RXBIdeas={MAX,readIdeas,parseCSV,tidy,shorten,tokens,similar:(a,b)=>similar(sig(a),sig(b)),review,findDuplicate,uploadCard};
+root.RXBIdeas={MAX,readIdeas,parseCSV,tidy,shorten,tokens,similar:(a,b)=>similar(sig(a),sig(b)),review,findDuplicate,findSimilar,uploadCard};
 if(typeof module!=='undefined')module.exports=root.RXBIdeas;
 })(typeof window!=='undefined'?window:globalThis);
