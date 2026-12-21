@@ -198,8 +198,10 @@ function q(key,fn){
 }
 function saveLocal(){if(mode==='local')ls.set(LOCAL_KEY,JSON.stringify({events:S.events,players:S.players,config:S.config}))}
 function savePlayer(p){S.players[p.id]=p;if(mode==='remote')q('p'+p.id,()=>db.from('players').upsert({id:p.id,game:GAME,data:p,updated_at:new Date().toISOString()}));else saveLocal();render()}
-function addEvents(texts,note){texts=texts.filter(Boolean);if(!texts.length){addedNote='Nothing new to add — those were all on the list already.';render();return}const by=me()?.name||'';const rows=texts.map(text=>({id:rid('u'),text,by_name:by,game:GAME}));rows.forEach(r=>S.events[r.id]={text:r.text,by});addedNote=note||'';if(mode==='remote')q('evb'+rows[0].id,()=>db.from('events').insert(rows));else saveLocal();render()}
-function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That one\'s already on the list.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')q('ev'+id,()=>db.from('events').insert({id,text,by_name:by,game:GAME}));else saveLocal();render()}
+// If a save fails, take the idea back off the screen and say so, so nobody thinks it was added.
+function insertEvents(rows){q('ev'+rows[0].id,async()=>{const r=await db.from('events').insert(rows);if(r.error){rows.forEach(x=>delete S.events[x.id]);addedNote=rows.length===1?`Couldn't save “${rows[0].text}”. Check your connection and add it again.`:`Couldn't save those ${rows.length} ideas. Check your connection and upload them again.`;render()}return r})}
+function addEvents(texts,note){texts=texts.filter(Boolean);if(!texts.length){addedNote='Nothing new to add — those were all on the list already.';render();return}const by=me()?.name||'';const rows=texts.map(text=>({id:rid('u'),text,by_name:by,game:GAME}));rows.forEach(r=>S.events[r.id]={text:r.text,by});addedNote=note||'';if(mode==='remote')insertEvents(rows);else saveLocal();render()}
+function addEvent(text){if(Object.values(S.events).some(e=>e.text.trim().toLowerCase()===text.toLowerCase())){addedNote='That exact one is already in the game.';render();return}const id=rid('u');const by=me()?.name||'';S.events[id]={text,by};if(mode==='remote')insertEvents([{id,text,by_name:by,game:GAME}]);else saveLocal();render()}
 function setRule(rule){S.config={...S.config,rule};if(mode==='remote')q('cfg',()=>db.from('config').update({rule}).eq('id',GAME));else saveLocal();render()}
 
 function startLocal(note){
@@ -357,12 +359,24 @@ function cardView(){
     $('p',{class:'sub'},'Tap again to undo a mistake. Press and hold a tile to read all of it. Names in red show who else has seen it happen.')
   ];
 }
-let addedNote='',confirmDup='';
+let addedNote='',confirm=null; // confirm: {text, matches} while someone decides if their idea is new
 function quickAdd(){
-  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80,value:confirmDup||null});
+  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80,value:confirm?confirm.text:null});
+  const add=t=>{confirm=null;inp.value='';inp.blur();addedNote=`Added “${t}”.`;addEvent(t)};
   return $('div',{class:'card'},
-    
-    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;const dup=window.RXBIdeas&&t!==confirmDup?RXBIdeas.findDuplicate(t,Object.values(S.events).map(e=>e.text)):'';if(dup&&dup.toLowerCase()!==t.toLowerCase()){confirmDup=t;addedNote=`That looks like “${dup}”, which is already on the list. Tap Add again to add it anyway.`;inp.blur();render();return}confirmDup='';inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
+    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim().slice(0,80);if(!t)return;
+      const texts=Object.values(S.events).map(e=>e.text);
+      if(texts.some(x=>x.trim().toLowerCase()===t.toLowerCase())){confirm=null;inp.blur();addedNote='That exact one is already in the game.';render();return}
+      const matches=window.RXBIdeas?RXBIdeas.findSimilar(t,texts):[];
+      if(matches.length&&!(confirm&&confirm.text===t)){confirm={text:t,matches};addedNote='';inp.blur();render();return}
+      add(t)}},inp,$('button',{class:'btn'},'Add')),
+    confirm?$('div',{role:'alert',style:'margin-top:10px'},
+      $('p',{class:'sub',style:'margin:0 0 4px'},confirm.matches.length===1?'This idea is already in the game:':'These ideas are already in the game:'),
+      $('ul',{style:'margin:0 0 8px;padding-left:20px'},confirm.matches.map(m=>$('li',{},m))),
+      $('p',{class:'sub',style:'margin:0 0 8px'},'Is yours a different one?'),
+      $('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
+        $('button',{class:'btn',type:'button',onclick:()=>add(inp.value.trim().slice(0,80)||confirm.text)},'Yes, add mine'),
+        $('button',{class:'btn alt',type:'button',onclick:()=>{confirm=null;inp.value='';addedNote='Skipped. Nothing was added.';render()}},'No, skip it'))):null,
     addedNote?$('p',{class:'sub',style:'margin:8px 0 0'},addedNote):null);
 }
 function addView(){
