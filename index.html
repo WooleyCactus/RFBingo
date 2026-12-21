@@ -363,12 +363,12 @@ function cardView(){
     $('p',{class:'sub'},'Tap again to undo a mistake. Press and hold a tile to read all of it. Names in red show who else has seen it happen.')
   ];
 }
-let addedNote='',confirmDup='';
+let addedNote='';
 function quickAdd(){
-  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80,value:confirmDup||null});
+  const inp=$('input',{type:'text',id:'quickAdd',placeholder:'Something bingo-worthy just happened?',maxlength:80});
   return $('div',{class:'card'},
     
-    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;const dup=window.RXBIdeas&&t!==confirmDup?RXBIdeas.findDuplicate(t,Object.values(S.events).map(e=>e.text)):'';if(dup&&dup.toLowerCase()!==t.toLowerCase()){confirmDup=t;addedNote=`That looks like “${dup}”, which is already on the list. Tap Add again to add it anyway.`;inp.blur();render();return}confirmDup='';inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
+    $('form',{onsubmit:e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();addedNote=`Added “${t.slice(0,80)}”.`;addEvent(t.slice(0,80))}},inp,$('button',{class:'btn'},'Add')),
     addedNote?$('p',{class:'sub',style:'margin:8px 0 0'},addedNote):null);
 }
 function addView(){

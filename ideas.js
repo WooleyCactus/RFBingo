@@ -80,14 +80,36 @@ function tokens(s){
 }
 function bigrams(s){const t=String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const m=new Map();for(let i=0;i<t.length-1;i++){const g=t.slice(i,i+2);m.set(g,(m.get(g)||0)+1)}return{m,n:Math.max(t.length-1,0)}}
 function dice(a,b){if(!a.n||!b.n)return 0;let o=0;for(const[g,c]of a.m)o+=Math.min(c,b.m.get(g)||0);return 2*o/(a.n+b.n)}
-function sig(text){const t=tokens(text);return{text,set:new Set(t),key:t.slice().sort().join(' '),bg:bigrams(text)}}
+/* An idea is "who" + "what happens". Two ideas only match when they're about the
+   same person (or no one in particular) and the words that describe what happens
+   mostly line up. Stock openings like "makes a comment about" or "mentions" don't count. */
+const NOT_NAMES=new Set('the a an someone somebody anyone anybody everyone everybody nobody no one when if whenever there it this that what who how why at during on in after before every any all some'.split(' '));
+const GENERIC=new Set('make makes made making comment comments commented commenting mention mentions mentioned say says said tell tells told ask asks asked talk talks talking talked bring brings brought complain complains complained whine whines is has have had does do did go goes going try tries tried how what why who whole any anyone everyone everybody one again over while during christmas xmas eve holiday holidays day time something thing things lot way gets get got'.split(' ').map(stem));
+function subject(text){
+  const words=String(text).replace(/[\u2018\u2019]/g,"'").replace(/^[\s"“'(]+/,'').split(/\s+/);const out=[];
+  for(let i=0;i<words.length;i++){
+    const w=words[i].replace(/[^A-Za-z']/g,'').replace(/'s$/i,'');if(!w)break;
+    if(/^[A-Z]/.test(w)&&!NOT_NAMES.has(w.toLowerCase()))out.push(w.toLowerCase());
+    else if(out.length&&/^(or|and|&)$/i.test(w)&&/^[A-Z]/.test(words[i+1]||''))continue;
+    else break;
+  }
+  return out.sort().join(' ');
+}
+function sig(raw){
+  const text=tidy(raw);const subj=subject(text);const subjSet=new Set(subj.split(' ').filter(Boolean).map(stem));
+  const content=tokens(text).filter(w=>!GENERIC.has(w)&&!subjSet.has(w));
+  const norm=tokens(text).join(' ');
+  return{text:raw,subj,norm,set:new Set(content),bg:bigrams(content.join(''))};
+}
 function similar(a,b){
-  if(a.key&&a.key===b.key)return true;
-  if(dice(a.bg,b.bg)>=0.85)return true;
+  if(a.norm&&a.norm===b.norm)return true;                      // same words, different punctuation/case
+  if(a.subj&&b.subj&&a.subj!==b.subj)return false;             // about different people
   const A=a.set,B=b.set;if(!A.size||!B.size)return false;
+  if(dice(a.bg,b.bg)>=0.9)return true;                          // same idea with a typo
   let inter=0;for(const w of A)if(B.has(w))inter++;
-  const union=A.size+B.size-inter,small=Math.min(A.size,B.size);
-  return inter/union>=0.6||(inter>=2&&inter/small>=0.8)||(small>=3&&inter/small>=0.66);
+  const small=Math.min(A.size,B.size),large=Math.max(A.size,B.size);
+  if(small===1)return inter===1&&large===1;
+  return inter>=2&&inter/small>=0.75&&inter/large>=0.5;
 }
 
 /* Build the review list: every idea shortened, with duplicates (of existing ones
